@@ -1,0 +1,15 @@
+{
+  "forms.send": "Send",
+  "forms.sent": "Thank you — your message has been sent.",
+  "forms.errorsTitle": "The message was not sent",
+  "forms.required": "This field is required",
+  "forms.email": "Enter a valid e-mail",
+  "forms.phone": "Enter a phone number of 6 to 20 digits",
+  "forms.number": "Enter a number in the allowed range",
+  "forms.date": "Enter a date in the allowed range",
+  "forms.option": "Choose one of the options",
+  "forms.tooLong": "Too long — up to {{.Count}} characters",
+  "forms.expired": "The page was open too long — check and send again",
+  "forms.tooMany": "Too many messages — try again later",
+  "forms.sendAnother": "Send another message"
+}

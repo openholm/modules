@@ -1,0 +1,59 @@
+{{/* The download block (releases module). .Data has the stored fields and what prepareDownload adds: .id, .tabs
+(more than one panel), .release (nil without data), .text (strings), .script (the script tag, on the first of the
+module's blocks of the page only); per panel .id, .main (the first format), .many (a format choice) and .checks
+(checksum and signature links found); per format .href, .button, .size and .found, on the first one .downloads (the count beside the size, "" unless
+showDownloads is on and the count is known and above 0); per command .id and .copy.
+Without the script every panel shows, one after another, under its heading (.title, else .label), and every button
+is a link (other formats as plain links). The script turns several panels into tabs (the tab strip is hidden until
+then), opens the visitor's system with its "Your system" chip, swaps the button when another format is chosen, shows
+the copy buttons and then sets data-ready on the block.
+No-JS rule (themes overriding this template keep it): the server markup shows every panel and selects the first tab;
+the panels carry no tabpanel role, label or tabindex (the script adds them when it builds the tabs, so a page without
+it has plain sections under headings), and only the script hides the inactive panels (the hidden attribute). A theme styling the tabs before the script ran
+keys its rules on [data-download][data-ready] (or its own .js class), never on a state the server sets.
+A panel reads: the card, the commands (each label a heading above its box), the panel's links (a Homebrew tap), the
+steps, then the note. The layout (wide, narrow) is the class download--<layout> (none when unset: wide) and, for narrow, the screenshot's sizes (wide keeps
+the preset's). */}}
+{{define "block/download"}}{{ $d := .Data }}{{ $t := $d.text }}{{ $sizes := "sizes=" }}{{ if eq (print $d.layout) "narrow" }}{{ $sizes = "sizes=(min-width: 60rem) 352px, 70vw" }}{{ end }}<div class="download{{ with $d.layout }} download--{{ . }}{{ end }}"{{ with .Anchor }} id="{{ . }}"{{ end }} data-download>
+{{ with $d.title }}<h2 class="download-title">{{ . }}</h2>
+{{ end }}{{ if $d.tabs }}<div class="download-tabs" role="tablist" aria-label="{{ or $d.title $t.systems }}" hidden>
+{{ range $i, $p := $d.panels }}<button type="button" role="tab" class="download-tab" id="{{ $p.id }}-tab" aria-controls="{{ $p.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-os="{{ $p.os }}">{{ $p.label }}<span class="download-your" data-your hidden> {{ $t.yourSystem }}</span></button>
+{{ end }}</div>
+{{ end }}{{ range $i, $p := $d.panels }}<section class="download-panel" id="{{ $p.id }}" data-os="{{ $p.os }}">
+<div class="download-text">
+<h3 class="download-panel-title">{{ or $p.title $p.label }}</h3>
+{{ with $p.requirements }}<p class="download-requirements">{{ . }}</p>
+{{ end }}{{ with $p.main }}<div class="download-card" data-download-card>
+{{ if $p.many }}<fieldset class="download-formats" data-formats hidden>
+<legend>{{ $t.format }}</legend>
+{{ range $j, $f := $p.formats }}<label class="download-format"><input type="radio" name="{{ $p.id }}-format" value="{{ $j }}" data-format data-href="{{ $f.href }}" data-label="{{ $f.button }}" data-size="{{ $f.size }}"{{ if eq $j 0 }} checked{{ end }}> <span class="download-format-label">{{ $f.label }}</span>{{ with $f.hint }} <span class="download-format-hint">{{ . }}</span>{{ end }}{{ with $f.size }} <span class="download-format-size">{{ . }}</span>{{ end }}</label>
+{{ end }}</fieldset>
+{{ end }}{{ template "releases/button" . }}
+{{ if $p.many }}<ul class="download-other" aria-label="{{ $t.otherFormats }}" data-format-links>{{ range $j, $f := $p.formats }}{{ if $j }}<li>{{ with $f.href }}<a href="{{ . }}">{{ $f.label }}</a>{{ else }}{{ $f.label }}{{ end }}{{ with $f.hint }} · {{ . }}{{ end }}{{ with $f.size }} · {{ . }}{{ end }}</li>{{ end }}{{ end }}</ul>
+{{ end }}{{ template "releases/checks" $p.checks }}</div>
+{{ end }}{{ with $p.commands }}<div class="download-commands">
+{{ range . }}{{ with .label }}<p class="download-command-label">{{ . }}</p>
+{{ end }}<div class="download-command"><pre><code id="{{ .id }}">{{ .text }}</code></pre>{{ template "releases/copy" .copy }}</div>
+{{ end }}</div>
+{{ end }}{{ with $p.links }}<ul class="download-panel-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ with $p.steps }}<ol class="download-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
+{{ end }}{{ with $p.note }}<p class="download-note">{{ . }}</p>
+{{ end }}</div>
+{{ with $p.image }}<div class="download-image">{{ if $i }}{{ img . "content" "lazy" $sizes }}{{ else }}{{ img . "content" $sizes }}{{ end }}</div>
+{{ end }}</section>
+{{ end }}{{ with $d.links }}<ul class="download-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ $d.script }}</div>{{end}}
+
+{{/* A download button: a format of a download block or the zip of an extension-install block (.href, .button,
+.size), and under it the meta line: the size and, on the first format of a download block with showDownloads on,
+.downloads (the download count, "12.3 MB · Downloaded 92 times"; the separator only shows beside a size). With no
+address (the site has no such source) the button is plain text. */}}
+{{define "releases/button"}}{{ if .href }}<a class="download-button" href="{{ .href }}" data-download-button><span data-download-label>{{ .button }}</span></a>{{ else }}<span class="download-button" data-download-button><span data-download-label>{{ .button }}</span></span>{{ end }} <span class="download-meta"><span class="download-size" data-download-size{{ if not .size }} hidden{{ end }}>{{ .size }}</span>{{ with .downloads }} <span class="download-sep" aria-hidden="true">·</span> <span class="download-count">{{ . }}</span>{{ end }}</span>{{end}}
+
+{{/* The checksum and signature links found in the release ([]{href, label}); nothing without any. */}}
+{{define "releases/checks"}}{{ with . }}<p class="download-checks">{{ range $i, $c := . }}{{ if $i }} · {{ end }}<a href="{{ $c.href }}">{{ $c.label }}</a>{{ end }}</p>
+{{ end }}{{end}}
+
+{{/* A copy button (a releases.copyButton; the shared [data-copy] contract): data-copy is the id of the element whose
+text it copies; data-copied and data-copy-failed are what it shows and announces. Hidden until the script runs. */}}
+{{define "releases/copy"}}<button type="button" class="copy-button" data-copy="{{ .ID }}" data-copied="{{ .Copied }}" data-copy-failed="{{ .Failed }}" hidden>{{ .Label }}</button>{{end}}

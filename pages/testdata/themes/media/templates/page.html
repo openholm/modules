@@ -1,0 +1,1 @@
+{{define "page"}}{{ with .Media "general.logo" }}{{ img . "card" }}{{ end }}|{{ with .Data.Blocks }}{{ renderBlocks . }}{{ end }}|{{ with .Data.Cover }}{{ img . "cover" }}{{ end }}{{end}}

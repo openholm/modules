@@ -1,0 +1,13 @@
+{
+  "blog.title": "Blog",
+  "blog.empty": "No posts yet.",
+  "blog.minutes": "{{.Count}} min read",
+  "blog.tags": "Tags",
+  "blog.pages": "Pages",
+  "blog.newer": "Newer posts",
+  "blog.older": "Older posts",
+  "blog.related": "Related posts",
+  "blog.all": "All posts",
+  "blog.breadcrumbs": "Breadcrumbs",
+  "blog.subcategories": "Subcategories"
+}

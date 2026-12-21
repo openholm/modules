@@ -1,0 +1,6 @@
+{{define "404"}}<!doctype html>
+<html lang="{{ .Locale }}"><body>
+<nav>{{ range .Menu "header" }}[{{ .Label }} {{ .URL }}]{{ end }}</nav>
+<p>Page not found</p>
+</body></html>
+{{end}}

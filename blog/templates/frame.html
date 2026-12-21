@@ -1,0 +1,27 @@
+{{/* The blog's pages sit inside the theme's frame (theme reference, "The frame") when the theme defines both
+frame/start and frame/end; otherwise they are bare standalone documents, so a theme that knows nothing of the blog
+still shows it. blog/start opens the page up to an open <main>, blog/end closes it: every blog page calls both. */}}
+{{define "blog/start"}}{{ if and (defined "frame/start") (defined "frame/end") }}{{ include "frame/start" . }}{{ else }}<!doctype html>
+<html lang="{{ .Locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{ template "blog/head" . }}</head>
+<body>
+{{ template "blog/langs" . }}<main>
+{{ end }}{{end}}
+
+{{define "blog/end"}}{{ if and (defined "frame/start") (defined "frame/end") }}{{ include "frame/end" . }}{{ else }}</main>
+</body>
+</html>{{ end }}{{end}}
+
+{{/* The head tags of a bare page: the seo head while seo is on (it links the feed), else a plain title (every blog
+view has .SEO, the author's too). */}}
+{{define "blog/head"}}{{ if .ModuleOn "seo" }}{{ include "seo/head" . }}{{ else }}<title>{{ .Data.SEO.Title }}</title>
+{{ end }}{{end}}
+
+{{/* The language switcher of a bare page, when the page has two languages or more. */}}
+{{define "blog/langs"}}{{ with .Data.Translations }}{{ if gt (len .) 1 }}<nav class="lang-switch"><ul>
+{{ range . }}<li>{{ if .Current }}<span lang="{{ .Locale }}" aria-current="true">{{ .Locale }}</span>{{ else }}<a href="{{ .URL }}" lang="{{ .Locale }}" hreflang="{{ .Locale }}">{{ .Locale }}</a>{{ end }}</li>
+{{ end }}</ul></nav>
+{{ end }}{{ end }}{{end}}

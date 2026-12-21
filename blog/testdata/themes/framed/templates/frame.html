@@ -1,0 +1,14 @@
+{{/* A theme with the whole frame: markers around the module's page. */}}
+{{define "frame/start"}}<!doctype html>
+<html lang="{{ .Locale }}">
+<head>
+{{ include "seo/head" . }}</head>
+<body>
+<header>FRAME-START</header>
+{{ with .Data.Translations }}<nav class="frame-langs">{{ range . }}<a href="{{ .URL }}">{{ .Locale }}</a>{{ end }}</nav>{{ end }}
+<main>
+{{end}}
+{{define "frame/end"}}</main>
+<footer>FRAME-END</footer>
+</body>
+</html>{{end}}

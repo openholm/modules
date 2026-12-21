@@ -1,0 +1,18 @@
+{
+  "portfolio.singular": "Project",
+  "portfolio.plural": "Projects",
+  "portfolio.new": "New project",
+  "portfolio.empty": "No projects yet",
+  "portfolio.empty.body": "Create the first project and it will show up on the projects page.",
+  "portfolio.field.title": "Title",
+  "portfolio.field.summary": "Summary",
+  "portfolio.field.status": "Status",
+  "portfolio.field.kind": "Project type",
+  "portfolio.field.platforms": "Platforms",
+  "portfolio.field.stack": "Stack",
+  "portfolio.field.categories": "Categories",
+  "portfolio.field.categories.help": "Lower-case words with dashes; a feature block with the same anchor lists the project.",
+  "portfolio.field.role": "Role",
+  "portfolio.field.download_url": "Download link",
+  "portfolio.field.source_url": "Source code link"
+}

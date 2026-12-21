@@ -1,0 +1,29 @@
+{
+  "releases.download.yourSystem": "Ваша система",
+  "releases.download.button": "Завантажити v{version}",
+  "releases.download.buttonPlain": "Завантажити",
+  "releases.download.systems": "Операційна система",
+  "releases.download.format": "Формат",
+  "releases.download.otherFormats": "Інші формати",
+  "releases.extension.yourBrowser": "Ваш браузер",
+  "releases.extension.openReleases": "Відкрити сторінку релізів",
+  "releases.extension.zip": "Встановити із zip-архіву",
+  "releases.extension.id": "ID розширення",
+  "releases.extension.minVersion": "Потрібен {version} або новіший",
+  "releases.extension.verify": "Перевірка завантаження",
+  "releases.version": "Версія {version}, опубліковано {date}",
+  "releases.versionShort": "Версія {version}",
+  "releases.notes": "Нотатки до випуску",
+  "releases.signature": "Підпис",
+  "releases.size": "{int},{frac} МБ",
+  "releases.copy": "Копіювати",
+  "releases.copied": "Скопійовано",
+  "releases.copyFailed": "Не вдалося скопіювати. Виділіть текст і скопіюйте його вручну.",
+  "releases.downloads": {
+    "one": "Завантажено {n} раз",
+    "few": "Завантажено {n} рази",
+    "many": "Завантажено {n} разів",
+    "other": "Завантажено {n} раза"
+  },
+  "releases.thousands": " "
+}

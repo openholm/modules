@@ -1,0 +1,29 @@
+{{/* The extension-install block (releases module). .Data has the stored fields and what prepareExtension adds:
+.id, .release (nil without data), .text, .script (as the download block's), .jsonld (its SoftwareApplication),
+.checks (checksum and signature links found); per store .minText; on .zip .href, .button, .size, .found (the zip,
+or "Open the releases page" to the latest release); on .verify .id and .copy. The script marks the card of the
+visitor's browser family (data-yours on the card, the "Your browser" chip shown), shows the copy button and then sets
+data-ready on the block. */}}
+{{define "block/extension-install"}}{{ $d := .Data }}{{ $t := $d.text }}<div class="extension"{{ with .Anchor }} id="{{ . }}"{{ end }} data-extension>
+<script type="application/ld+json">{{ $d.jsonld }}</script>
+{{ with $d.release }}<p class="release-version">{{ .line }}{{ with .notesURL }} · <a href="{{ . }}">{{ $t.notes }}</a>{{ end }}</p>
+{{ end }}<div class="extension-stores">
+{{ range $s := $d.stores }}<article class="extension-store" data-store="{{ $s.family }}">
+<h3 class="extension-store-title">{{ or $s.browsers $s.label }}<span class="extension-your" data-your hidden> {{ $t.yourBrowser }}</span></h3>
+{{ with $s.minText }}<p class="extension-min">{{ . }}</p>
+{{ end }}{{ with $s.url }}<p class="extension-store-link"><a href="{{ . }}">{{ $s.label }}</a></p>
+{{ end }}{{ with $s.id }}<p class="extension-id">{{ $t.extensionID }}: <code>{{ . }}</code></p>
+{{ end }}{{ with $s.steps }}<ol class="extension-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
+{{ end }}{{ if eq $s.family "chromium" }}{{ with $d.zip }}<details class="extension-zip">
+<summary>{{ .label }}</summary>
+<div class="download-card">{{ template "releases/button" . }}</div>
+{{ with .steps }}<ol class="extension-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
+{{ end }}</details>
+{{ end }}{{ end }}</article>
+{{ end }}</div>
+{{ $cmd := "" }}{{ with $d.verify }}{{ $cmd = .command }}{{ end }}{{ if or $cmd $d.checks }}<section class="extension-verify">
+<h3 class="extension-verify-title">{{ $t.verify }}</h3>
+{{ with $cmd }}<div class="download-command"><pre><code id="{{ $d.verify.id }}">{{ . }}</code></pre>{{ template "releases/copy" $d.verify.copy }}</div>
+{{ end }}{{ template "releases/checks" $d.checks }}</section>
+{{ end }}{{ with $d.links }}<ul class="extension-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ $d.script }}</div>{{end}}

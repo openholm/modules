@@ -1,0 +1,11 @@
+{
+  "forms.singular": "Form",
+  "forms.plural": "Forms",
+  "forms.menu.inbox": "Inbox",
+  "forms.menu.forms": "Forms",
+  "forms.badge.inbox": "Unread messages",
+  "forms.job.notify": "Send a form message",
+  "forms.job.spam_purge": "Delete old spam",
+  "forms.job.nonce_cleanup": "Forget used form tokens",
+  "forms.job.flood_prune": "Forget old message counts"
+}

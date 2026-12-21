@@ -1,0 +1,4 @@
+{
+  "releases.job.refresh": "Refresh app releases from GitHub",
+  "releases.job.refresh_site": "Refresh a site's app releases"
+}

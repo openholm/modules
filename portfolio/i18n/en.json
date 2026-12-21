@@ -1,0 +1,12 @@
+{
+  "portfolio.projects": "Projects",
+  "portfolio.status.released": "Released",
+  "portfolio.status.soon": "Soon",
+  "portfolio.status.in_development": "In development",
+  "portfolio.platforms": "Platforms",
+  "portfolio.stack": "Stack",
+  "portfolio.role": "Role",
+  "portfolio.download": "Download",
+  "portfolio.source": "Source code",
+  "portfolio.next": "Next project"
+}

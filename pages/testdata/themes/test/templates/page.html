@@ -1,0 +1,7 @@
+{{define "page"}}<!doctype html>
+<html><body>
+<p>THEME-PAGE-MARKER</p>
+<h1>{{ .Data.Title }}</h1>
+{{ range .Data.Blocks }}{{ include (printf "block/%s" .Type) . }}{{ end }}
+</body></html>
+{{end}}

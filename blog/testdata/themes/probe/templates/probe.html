@@ -1,0 +1,6 @@
+{{/* Plain-text markers of what the blog hands the feed template. */}}
+{{define "page/blog.index"}}FEED {{ range .Data.Categories }}[{{ .Title }}|{{ .Depth }}|{{ .Count }}|{{ .URL }}]{{ end }}{{end}}
+
+{{/* The category tree a category page and a tag page get: a tag's is empty (nil). */}}
+{{define "page/blog.category"}}CATEGORY {{ range .Data.Categories }}[{{ .Title }}|{{ .Depth }}|{{ .Count }}|{{ .URL }}]{{ end }}{{end}}
+{{define "page/blog.tag"}}TAG {{ len .Data.Categories }}{{end}}

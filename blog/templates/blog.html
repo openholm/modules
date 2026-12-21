@@ -1,0 +1,111 @@
+{{/* The blog's default pages, inside the theme's frame when it has one (frame.html). A theme restyles them by CSS on
+the classes below (README) or replaces them by defining page/blog.index (.Data is a blog.FeedView), page/blog.post
+(.Data is a blog.PostView), or one post by page/blog.post/<slug>, page/blog.tag and page/blog.category (.Data is a
+blog.TermView) and page/blog.author (.Data is a blog.AuthorView). */}}
+{{define "page/blog.index"}}{{ template "blog/start" . }}<div class="blog-feed">
+{{ $hero := false }}{{ if eq .Data.Pager.Page 1 }}{{ with .Data.Page }}{{ with .Blocks }}{{ if eq (index . 0).Type "hero" }}{{ $hero = true }}{{ end }}{{ end }}{{ end }}{{ end -}}
+{{ if not $hero }}<h1>{{ .Data.Title }}</h1>
+{{ end }}{{ if eq .Data.Pager.Page 1 }}{{ with .Data.Page }}{{ with .Blocks }}{{ renderBlocks . }}
+{{ end }}{{ end }}{{ end }}{{ template "blog/cards" . }}{{ template "blog/pager" . }}{{ template "blog/jsonld" . }}</div>
+{{ template "blog/end" . }}{{end}}
+
+{{define "page/blog.post"}}{{ template "blog/start" . }}<article class="post">
+{{ with .Data.Cover }}<figure class="post-cover">{{ img . "cover" }}</figure>
+{{ end }}<h1>{{ .Data.Title }}</h1>
+<p class="post-meta">{{ template "blog/date" .Data }}{{ with .Data.ReadingTime }} · <span class="reading-time">{{ $.T "blog.minutes" . }}</span>{{ end }}{{ with .Data.Category }} · <span class="post-category">{{ range $.Data.Crumbs }}{{ template "blog/term" . }} › {{ end }}{{ template "blog/term" . }}</span>{{ end }}</p>
+{{ with .Data.Summary }}<p class="post-summary">{{ . }}</p>
+{{ end }}{{ with .Data.Blocks }}{{ renderBlocks . }}
+{{ end }}{{ with .Data.Tags }}<ul class="post-tags" aria-label="{{ $.T "blog.tags" }}">
+{{ range . }}<li>{{ template "blog/term" . }}</li>
+{{ end }}</ul>
+{{ end }}{{ with .Data.Author }}{{ template "blog/author" . }}
+{{ end }}</article>
+{{ with .Data.Related }}<section class="post-related">
+<h2>{{ $.T "blog.related" }}</h2>
+<ul class="post-list">
+{{ range . }}{{ template "blog/card-h3" . }}{{ end }}</ul>
+</section>
+{{ end }}{{ template "blog/jsonld" . }}{{ template "blog/end" . }}{{end}}
+
+{{/* A tag's page and a category's page share one template: blog/term-page (.Data is a blog.TermView). */}}
+{{define "page/blog.tag"}}{{ template "blog/term-page" . }}{{end}}
+{{define "page/blog.category"}}{{ template "blog/term-page" . }}{{end}}
+
+{{define "blog/term-page"}}{{ template "blog/start" . }}<div class="blog-term blog-{{ .Data.Kind }}">
+{{ with .Data.Crumbs }}<nav class="term-crumbs" aria-label="{{ $.T "blog.breadcrumbs" }}">{{ range . }}{{ template "blog/term" . }} › {{ end }}</nav>
+{{ end }}<h1>{{ .Data.Title }}</h1>
+{{ with .Data.Description }}<p class="term-description">{{ . }}</p>
+{{ end }}{{ with .Data.Children }}<ul class="term-children" aria-label="{{ $.T "blog.subcategories" }}">
+{{ range . }}<li>{{ template "blog/term" . }}</li>
+{{ end }}</ul>
+{{ end }}{{ template "blog/cards" . }}{{ template "blog/pager" . }}</div>
+{{ template "blog/end" . }}{{end}}
+
+{{define "page/blog.author"}}{{ template "blog/start" . }}<div class="blog-author">
+<header class="author-profile">
+{{ with .Data.Photo }}<span class="author-photo">{{ img . "thumb" }}</span>
+{{ end }}<h1 class="author-name">{{ .Data.Name }}</h1>
+{{ with .Data.Role }}<p class="author-role">{{ . }}</p>
+{{ end }}{{ with .Data.Bio }}<p class="author-bio">{{ . }}</p>
+{{ end }}{{ with .Data.Links }}<ul class="author-links">
+{{ range . }}<li><a href="{{ .URL }}" rel="me">{{ .Label }}</a></li>
+{{ end }}</ul>
+{{ end }}</header>
+{{ template "blog/cards" . }}{{ template "blog/pager" . }}{{ template "blog/jsonld" . }}</div>
+{{ template "blog/end" . }}{{end}}
+
+{{/* The post cards of a list page (.Data.Posts of the view: the feed, a tag, a category, an author), else its empty
+state. Takes the page's View. */}}
+{{define "blog/cards"}}{{ with .Data.Posts }}<ul class="post-list">
+{{ range . }}{{ template "blog/card" . }}{{ end }}</ul>
+{{ else }}<p class="blog-empty">{{ $.T "blog.empty" }}</p>
+{{ end }}{{end}}
+
+{{/* One post card (blog.PostCard), an item of a .post-list: blog/card with an h2 title, for the lists of a page
+whose heading is the h1 (feed, tag, category, author); blog/card-h3 with an h3 title, for a section with an h2 of its
+own (related posts, the latest-posts block). */}}
+{{define "blog/card"}}<li class="post-card"><article>
+{{ template "blog/card-cover" . }}<h2 class="post-card-title"><a href="{{ .URL }}">{{ .Title }}</a></h2>
+{{ template "blog/card-meta" . }}</article></li>
+{{end}}
+
+{{define "blog/card-h3"}}<li class="post-card"><article>
+{{ template "blog/card-cover" . }}<h3 class="post-card-title"><a href="{{ .URL }}">{{ .Title }}</a></h3>
+{{ template "blog/card-meta" . }}</article></li>
+{{end}}
+
+{{/* The cover of a card (blog.PostCard), linked to the post. */}}
+{{define "blog/card-cover"}}{{ with .Cover }}<a class="post-card-cover" href="{{ $.URL }}" tabindex="-1">{{ img . "card" }}</a>
+{{ end }}{{end}}
+
+{{/* The meta line and the summary of a card (blog.PostCard). */}}
+{{define "blog/card-meta"}}<p class="post-meta">{{ template "blog/date" . }}{{ with .ReadingText }} · <span class="reading-time">{{ . }}</span>{{ end }}{{ with .Category }} · <span class="post-category">{{ template "blog/term" . }}</span>{{ end }}</p>
+{{ with .Summary }}<p class="post-card-summary">{{ . }}</p>
+{{ end }}{{end}}
+
+{{/* The links to the pages before and after (.Data.Pager of the view), when there are two pages or more. Takes the
+page's View. */}}
+{{define "blog/pager"}}{{ with .Data.Pager }}{{ if gt .Pages 1 }}<nav class="pager" aria-label="{{ $.T "blog.pages" }}">
+{{ with .Prev }}<a rel="prev" href="{{ . }}">{{ $.T "blog.newer" }}</a>
+{{ end }}<span class="pager-page">{{ .Page }} / {{ .Pages }}</span>
+{{ with .Next }}<a rel="next" href="{{ . }}">{{ $.T "blog.older" }}</a>
+{{ end }}</nav>
+{{ end }}{{ end }}{{end}}
+
+{{/* The page's structured data (.Data.JSONLD of the view), in a script of its own next to the seo head's graph.
+Takes the page's View. */}}
+{{define "blog/jsonld"}}{{ with .Data.JSONLD }}<script type="application/ld+json">{{ jsonld . }}</script>
+{{ end }}{{end}}
+
+{{/* The date of a post or a card (.Date, .DateText). */}}
+{{define "blog/date"}}{{ if .DateText }}<time datetime="{{ .Date.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .DateText }}</time>{{ end }}{{end}}
+
+{{/* A tag or a category (blog.TermLink): a link to its page, or its title alone when it has none. */}}
+{{define "blog/term"}}{{ if .URL }}<a href="{{ .URL }}">{{ .Title }}</a>{{ else }}{{ .Title }}{{ end }}{{end}}
+
+{{/* A post's author (blog.AuthorCard). */}}
+{{define "blog/author"}}<aside class="author-card">
+{{ with .Photo }}<span class="author-photo">{{ img . "thumb" }}</span>
+{{ end }}<p class="author-name">{{ if .URL }}<a href="{{ .URL }}">{{ .Name }}</a>{{ else }}{{ .Name }}{{ end }}</p>
+{{ with .Role }}<p class="author-role">{{ . }}</p>
+{{ end }}</aside>{{end}}

@@ -1,0 +1,2 @@
+{{define "seo/jsonld"}}{{ with seoHead .Data }}<script type="application/ld+json">{{ jsonld (.Graph ($.Setting "seo.publisher") ($.Setting "contact.profiles")) }}</script>
+{{ end }}{{end}}

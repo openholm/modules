@@ -1,0 +1,1 @@
+{{define "block/section"}}{{ if not .EmptySection }}<header class="block-section"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ with .Data.eyebrow }}<p class="eyebrow">{{ . }}</p>{{ end }}{{ with .Data.title }}<h2>{{ . }}</h2>{{ end }}{{ with .Data.lead }}<p>{{ . }}</p>{{ end }}{{ with .Data.link }}<a href="{{ .href }}">{{ .label }}</a>{{ end }}</header>{{ end }}{{end}}

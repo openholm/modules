@@ -1,0 +1,1 @@
+{{define "block/heading"}}{{ $l := printf "%v" .Data.level }}{{ if eq $l "3" }}<h3{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ inline .Data.spans }}</h3>{{ else if eq $l "4" }}<h4{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ inline .Data.spans }}</h4>{{ else }}<h2{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ inline .Data.spans }}</h2>{{ end }}{{end}}

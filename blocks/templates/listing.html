@@ -1,0 +1,1 @@
+{{define "block/listing"}}{{ with .Data.items }}<ul class="listing"{{ if $.Anchor }} id="{{ $.Anchor }}"{{ end }}>{{ range . }}<li><a href="{{ .URL }}">{{ with .Cover }}{{ img . "card" }}{{ end }}<span>{{ .Title }}</span></a>{{ with .Description }}<p>{{ . }}</p>{{ end }}</li>{{ end }}</ul>{{ end }}{{end}}

@@ -1,0 +1,35 @@
+{{/* The form block (forms module). .Data.status: "form" (.Data.form is a forms.FormView), "sent" (its success
+text), "deleted" (nothing; "Form deleted" in a preview) or "off" (nothing). It works without JavaScript and without
+styles: the hidden field hides itself inline, and a theme's .form-hp rule hides it where inline styles are blocked. */}}
+{{define "block/form"}}{{ $s := .Data.status }}{{ if eq $s "deleted" }}{{ if .Preview }}<p class="form-deleted">Form deleted</p>{{ end }}
+{{- else if eq $s "sent" }}{{ with .Data.form }}<div class="form form-sent" id="{{ .ID }}" role="status"><p>{{ .Success }}</p>{{ with .Again }}<p><a href="{{ . }}">{{ $.Data.form.AgainText }}</a></p>{{ end }}</div>{{ end }}
+{{- else if eq $s "form" }}{{ with .Data.form }}<form class="form" id="{{ .ID }}" method="post" action="{{ .Action }}">
+{{ if or .Notice .Errors }}<div class="form-errors" id="{{ .ID }}-errors" role="alert" tabindex="-1">
+<p class="form-errors-title">{{ .ErrorsTitle }}</p>
+{{ with .Notice }}<p>{{ . }}</p>
+{{ end }}{{ with .Errors }}<ul>{{ range . }}<li><a href="{{ .Href }}">{{ .Text }}</a></li>{{ end }}</ul>
+{{ end }}</div>
+{{ end }}{{ range $f := .Fields }}{{ template "forms/field" $f }}
+{{ end }}<div class="form-hp" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="{{ .ID }}-hp">Website</label><input type="text" id="{{ .ID }}-hp" name="{{ .Honeypot }}" value="" tabindex="-1" autocomplete="off"></div>
+<input type="hidden" name="_token" value="{{ .Token }}"><input type="hidden" name="_page" value="{{ .Page }}">
+<button type="submit">{{ .Button }}</button>
+</form>{{ end }}{{ end }}{{end}}
+
+{{/* One field: a label and its input, or a fieldset of choices; help and error are tied to it by aria-describedby. */}}
+{{define "forms/field"}}{{ if .Group }}<fieldset class="form-field form-choices{{ if .Error }} form-field-invalid{{ end }}" id="{{ .ID }}"{{ with .DescribedBy }} aria-describedby="{{ . }}"{{ end }}>
+<legend>{{ .Label }}{{ if .Required }}<span class="form-required" aria-hidden="true"> *</span>{{ end }}</legend>
+{{ template "forms/notes" . }}{{ $f := . }}{{ range .Options }}<label class="form-choice" for="{{ .InputID }}"><input type="{{ $f.Type }}" id="{{ .InputID }}" name="{{ $f.Key }}" value="{{ .ID }}"{{ if .Chosen }} checked{{ end }}{{ if $f.InputRequired }} required{{ end }}{{ if $f.Error }} aria-invalid="true"{{ end }}> {{ .Label }}</label>
+{{ end }}</fieldset>
+{{- else }}<div class="form-field{{ if .Error }} form-field-invalid{{ end }}">
+<label for="{{ .ID }}">{{ .Label }}{{ if .Required }}<span class="form-required" aria-hidden="true"> *</span>{{ end }}</label>
+{{ template "forms/notes" . }}{{ if eq .Type "textarea" }}<textarea id="{{ .ID }}" name="{{ .Key }}" rows="6"{{ template "forms/attrs" . }}>{{ .Value }}</textarea>
+{{- else if eq .Type "select" }}<select id="{{ .ID }}" name="{{ .Key }}"{{ template "forms/attrs" . }}><option value=""></option>{{ range .Options }}<option value="{{ .ID }}"{{ if .Chosen }} selected{{ end }}>{{ .Label }}</option>{{ end }}</select>
+{{- else }}<input type="{{ .Input }}" id="{{ .ID }}" name="{{ .Key }}" value="{{ .Value }}"{{ with .Min }} min="{{ . }}"{{ end }}{{ with .Max }} max="{{ . }}"{{ end }}{{ with .Step }} step="{{ . }}"{{ end }}{{ with .Autocomplete }} autocomplete="{{ . }}"{{ end }}{{ template "forms/attrs" . }}>
+{{- end }}
+</div>{{ end }}{{end}}
+
+{{define "forms/notes"}}{{ with .Help }}<p class="form-help" id="{{ $.HelpID }}">{{ . }}</p>
+{{ end }}{{ with .Error }}<p class="form-error" id="{{ $.ErrorID }}">{{ . }}</p>
+{{ end }}{{end}}
+
+{{define "forms/attrs"}}{{ if .Required }} required{{ end }}{{ with .MaxLength }} maxlength="{{ . }}"{{ end }}{{ with .Placeholder }} placeholder="{{ . }}"{{ end }}{{ if .Error }} aria-invalid="true"{{ end }}{{ with .DescribedBy }} aria-describedby="{{ . }}"{{ end }}{{end}}

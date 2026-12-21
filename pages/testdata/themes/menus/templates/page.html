@@ -1,0 +1,5 @@
+{{define "page"}}<!doctype html>
+<html lang="{{ .Locale }}"><body>
+<nav>{{ range .Menu "header" }}[{{ .Label }} {{ .URL }}{{ if .Active }} A{{ end }}]{{ end }}</nav>
+</body></html>
+{{end}}

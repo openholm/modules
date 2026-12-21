@@ -1,0 +1,1 @@
+{{define "render/link"}}<a href="{{ .Href }}"{{ with .DocRef }} data-doc="{{ .Doc }}" data-locale="{{ .Locale }}"{{ end }}>{{ .Text }}</a>{{end}}

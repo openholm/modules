@@ -1,0 +1,4 @@
+{
+  "transfer.job.run": "Run a content import or export",
+  "transfer.job.cleanup": "Forget old import and export runs"
+}

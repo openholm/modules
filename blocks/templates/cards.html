@@ -1,0 +1,1 @@
+{{define "block/cards"}}<ul class="block-cards"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ range .Data.items }}<li>{{ with .eyebrow }}<p class="eyebrow">{{ . }}</p>{{ end }}<h3>{{ .title }}</h3>{{ with .text }}<p>{{ . }}</p>{{ end }}</li>{{ end }}</ul>{{end}}

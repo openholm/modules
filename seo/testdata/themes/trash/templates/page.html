@@ -1,0 +1,6 @@
+{{define "page"}}<!doctype html>
+<html lang="{{ .Locale }}"><head>
+{{ template "seo/head" . }}</head><body>
+<nav>{{ range .Menu "header" }}[{{ .Label }} {{ .URL }}]{{ end }}</nav>
+</body></html>
+{{end}}

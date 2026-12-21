@@ -1,0 +1,27 @@
+{
+  "releases.download.yourSystem": "Your system",
+  "releases.download.button": "Download v{version}",
+  "releases.download.buttonPlain": "Download",
+  "releases.download.systems": "Operating system",
+  "releases.download.format": "Format",
+  "releases.download.otherFormats": "Other formats",
+  "releases.extension.yourBrowser": "Your browser",
+  "releases.extension.openReleases": "Open the releases page",
+  "releases.extension.zip": "Install from a zip instead",
+  "releases.extension.id": "Extension ID",
+  "releases.extension.minVersion": "Requires {version} or newer",
+  "releases.extension.verify": "Verify the download",
+  "releases.version": "Version {version}, published {date}",
+  "releases.versionShort": "Version {version}",
+  "releases.notes": "Release notes",
+  "releases.signature": "Signature",
+  "releases.size": "{int}.{frac} MB",
+  "releases.copy": "Copy",
+  "releases.copied": "Copied",
+  "releases.copyFailed": "Could not copy. Select the text and copy it by hand.",
+  "releases.downloads": {
+    "one": "Downloaded {n} time",
+    "other": "Downloaded {n} times"
+  },
+  "releases.thousands": ","
+}

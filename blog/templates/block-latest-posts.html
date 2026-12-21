@@ -1,0 +1,9 @@
+{{/* The latest-posts block (blocks.View): .Data has the stored title, count, category and tag, plus posts (the
+[]blog.PostCard shown), more (the address of all of them, may be empty) and moreText. With no posts it prints nothing
+at all. */}}
+{{define "block/latest-posts"}}{{ with .Data.posts }}<section class="latest-posts"{{ if $.Anchor }} id="{{ $.Anchor }}"{{ end }}>
+{{ with $.Data.title }}<h2 class="latest-posts-title">{{ . }}</h2>
+{{ end }}<ul class="post-list">
+{{ range . }}{{ template "blog/card-h3" . }}{{ end }}</ul>
+{{ with $.Data.more }}<p class="latest-posts-more"><a href="{{ . }}">{{ $.Data.moreText }}</a></p>
+{{ end }}</section>{{ end }}{{end}}

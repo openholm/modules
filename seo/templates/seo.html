@@ -1,0 +1,38 @@
+{{/* seo/head: the <head> tags of a page whose .Data provides seo.Head (seoHead). Each part can be overridden alone. */}}
+{{define "seo/head"}}{{ template "seo/meta" . }}{{ template "seo/opengraph" . }}{{ template "seo/twitter" . }}{{ template "seo/hreflang" . }}{{ template "seo/jsonld" . }}{{end}}
+
+{{define "seo/meta"}}{{ with seoHead .Data }}<title>{{ seoTitle (or ($.Setting "seo.titlePattern") "") .Title $.SiteName .Home }}</title>
+{{ with .Description }}<meta name="description" content="{{ . }}">
+{{ end }}<link rel="canonical" href="{{ .Canonical }}">
+{{ range .Feeds }}<link rel="alternate" type="application/rss+xml" title="{{ .Title }}" href="{{ .URL }}">
+{{ end }}{{ if or .NoIndex (not ($.Setting "seo.visible")) }}<meta name="robots" content="noindex">
+{{ end }}{{ else }}<title>{{ $.SiteName }}</title>
+{{ if not ($.Setting "seo.visible") }}<meta name="robots" content="noindex">
+{{ end }}{{ end }}{{end}}
+
+{{define "seo/opengraph"}}{{ with seoHead .Data }}<meta property="og:title" content="{{ .SocialTitle }}">
+{{ with .SocialDescription }}<meta property="og:description" content="{{ . }}">
+{{ end }}<meta property="og:url" content="{{ .Canonical }}">
+<meta property="og:type" content="{{ or .OGType "website" }}">
+{{ with .Image }}<meta property="og:image" content="{{ .URL }}">
+{{ if and .Width .Height }}<meta property="og:image:width" content="{{ .Width }}">
+<meta property="og:image:height" content="{{ .Height }}">
+{{ end }}{{ with .Alt }}<meta property="og:image:alt" content="{{ . }}">
+{{ end }}{{ end }}{{ with .OGLocale }}<meta property="og:locale" content="{{ . }}">
+{{ end }}{{ range .Alternates }}{{ if and (not .Current) .OGLocale }}<meta property="og:locale:alternate" content="{{ .OGLocale }}">
+{{ end }}{{ end }}<meta property="og:site_name" content="{{ .SiteName }}">
+{{ end }}{{end}}
+
+{{define "seo/twitter"}}{{ with seoHead .Data }}<meta name="twitter:card" content="{{ if .Image }}summary_large_image{{ else }}summary{{ end }}">
+<meta name="twitter:title" content="{{ .SocialTitle }}">
+{{ with .SocialDescription }}<meta name="twitter:description" content="{{ . }}">
+{{ end }}{{ with .Image }}<meta name="twitter:image" content="{{ .URL }}">
+{{ with .Alt }}<meta name="twitter:image:alt" content="{{ . }}">
+{{ end }}{{ end }}{{ end }}{{end}}
+
+{{define "seo/hreflang"}}{{ with seoHead .Data }}{{ range .Alternates }}<link rel="alternate" hreflang="{{ .Locale }}" href="{{ .URL }}">
+{{ end }}{{ with .XDefault }}<link rel="alternate" hreflang="x-default" href="{{ . }}">
+{{ end }}{{ end }}{{end}}
+
+{{define "seo/jsonld"}}{{ with seoHead .Data }}<script type="application/ld+json">{{ jsonld (.Graph ($.Setting "seo.publisher") ($.Setting "seo.publisherName") ($.Setting "contact.profiles")) }}</script>
+{{ end }}{{end}}

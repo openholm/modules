@@ -1,0 +1,13 @@
+{
+  "blog.title": "Блог",
+  "blog.empty": "Дописів поки немає.",
+  "blog.minutes": "{{.Count}} хв читання",
+  "blog.tags": "Теги",
+  "blog.pages": "Сторінки",
+  "blog.newer": "Новіші дописи",
+  "blog.older": "Старіші дописи",
+  "blog.related": "Схожі дописи",
+  "blog.all": "Усі дописи",
+  "blog.breadcrumbs": "Розташування",
+  "blog.subcategories": "Підкатегорії"
+}

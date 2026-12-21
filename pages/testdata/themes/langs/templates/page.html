@@ -1,0 +1,8 @@
+{{define "page"}}<!doctype html>
+<html lang="{{ .Locale }}"><body>
+<p>doc={{ .Data.DocID }}</p>
+<ul>{{ range .Data.Translations }}[{{ .Locale }} {{ .URL }} {{ .Title }} {{ .Current }}]{{ end }}</ul>
+{{ with .Data.Blocks }}{{ renderBlocks . }}{{ end }}
+</body></html>
+{{end}}
+{{define "render/link"}}<a href="{{ .Href }}">{{ .Text }}</a>{{end}}

@@ -1,0 +1,1 @@
+{{define "block/timeline"}}<div class="block-timeline"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ with .Data.caption }}<p class="caption">{{ . }}</p>{{ end }}<ol>{{ range .Data.items }}<li><span class="when">{{ .when }}</span><p>{{ .text }}</p>{{ with .detail }}<p class="detail">{{ . }}</p>{{ end }}</li>{{ end }}</ol></div>{{end}}

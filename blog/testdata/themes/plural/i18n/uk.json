@@ -1,0 +1,1 @@
+{"blog.minutes": {"one": "{{.Count}} хвилина", "few": "{{.Count}} хвилини", "many": "{{.Count}} хвилин", "other": "{{.Count}} хв"}}

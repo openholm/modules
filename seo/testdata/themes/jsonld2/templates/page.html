@@ -1,0 +1,6 @@
+{{define "page"}}<!doctype html>
+<html lang="{{ .Locale }}"><head>
+{{ template "seo/head" . }}</head><body>
+{{ with .Data.Blocks }}{{ renderBlocks . }}{{ end }}
+</body></html>
+{{end}}

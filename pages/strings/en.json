@@ -1,0 +1,9 @@
+{
+  "pages.singular": "Page",
+  "pages.plural": "Pages",
+  "pages.new": "New page",
+  "pages.empty": "No pages yet",
+  "pages.empty.body": "Create the first page and it will show up here.",
+  "pages.field.title": "Title",
+  "pages.field.description": "Description"
+}

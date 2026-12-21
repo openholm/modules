@@ -1,0 +1,6 @@
+{{/* Plain-text markers of what portfolio hands the templates. */}}
+{{define "page/portfolio.project"}}CASE title={{ .Data.Title }} status={{ .Data.Status }} label={{ .Data.StatusLabel }} platforms={{ range .Data.Platforms }}[{{ . }}]{{ end }} stack={{ range .Data.Stack }}[{{ . }}]{{ end }} cover={{ if .Data.Cover }}yes{{ else }}none{{ end }} summary={{ .Data.Summary }} download={{ .Data.DownloadURL }} source={{ .Data.SourceURL }} langs={{ range .Data.Translations }}[{{ .Locale }} {{ .URL }}]{{ end }} next={{ with .Data.Next }}{{ .Title }} {{ .URL }}{{ else }}none{{ end }}{{end}}
+{{define "page/portfolio.index"}}LIST title={{ .Data.Title }} page={{ if .Data.Page }}yes{{ else }}none{{ end }} {{ range .Data.Projects }}[{{ .Title }} {{ .URL }}]{{ end }}{{end}}
+{{define "block/feature"}}FEATURE {{ .Data.anchor }} n={{ len .Data.projects }} {{ range .Data.projects }}[{{ .Title }}]{{ end }}{{end}}
+{{define "block/listing"}}LISTING {{ range .Data.items }}[{{ .Title }}|{{ .Fields.status }}]{{ end }}{{end}}
+{{define "block/cardlist"}}CARDS n={{ len .Data.projects }} {{ range .Data.projects }}[{{ .Title }} {{ .URL }}]{{ end }}{{end}}

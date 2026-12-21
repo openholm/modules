@@ -1,0 +1,9 @@
+{
+  "label": "Pricing",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["plans"],
+    "properties": {"plans": {"type": "array", "items": {"type": "string", "x-openholm-text": true}}}
+  }
+}

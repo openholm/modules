@@ -1,0 +1,62 @@
+{{/* The portfolio's default pages: plain documents that need no theme part, so every theme shows projects. A theme
+restyles them by defining page/portfolio.index (.Data is a portfolio.ListingView) and page/portfolio.project (.Data
+is a portfolio.ProjectView), or one case by page/portfolio.project/<slug>. */}}
+{{define "page/portfolio.index"}}<!doctype html>
+<html lang="{{ .Locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{ template "portfolio/head" . }}</head>
+<body>
+{{ template "portfolio/langs" . }}<main class="projects">
+{{ $hero := false }}{{ with .Data.Page }}{{ with .Blocks }}{{ if eq (index . 0).Type "hero" }}{{ $hero = true }}{{ end }}{{ end }}{{ end -}}
+{{ if not $hero }}<h1>{{ .Data.Title }}</h1>
+{{ end }}{{ with .Data.Page }}{{ with .Blocks }}{{ renderBlocks . }}
+{{ end }}{{ end }}{{ with .Data.Projects }}<ul class="project-list">
+{{ range . }}{{ template "portfolio/card" . }}
+{{ end }}</ul>
+{{ end }}</main>
+</body>
+</html>{{end}}
+
+{{define "page/portfolio.project"}}<!doctype html>
+<html lang="{{ .Locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{ template "portfolio/head" . }}</head>
+<body>
+{{ template "portfolio/langs" . }}<main class="project">
+<article>
+{{ with .Data.Cover }}<figure class="project-cover">{{ img . "cover" }}</figure>
+{{ end }}<h1>{{ .Data.Title }}</h1>
+{{ with .Data.StatusLabel }}<p class="project-status" data-status="{{ $.Data.Status }}">{{ . }}</p>
+{{ end }}{{ with .Data.Summary }}<p class="project-summary">{{ . }}</p>
+{{ end }}{{ if or .Data.Role .Data.Platforms .Data.Stack }}<dl class="project-facts">
+{{ with .Data.Role }}<dt>{{ $.T "portfolio.role" }}</dt><dd>{{ . }}</dd>
+{{ end }}{{ with .Data.Platforms }}<dt>{{ $.T "portfolio.platforms" }}</dt><dd>{{ template "portfolio/list" . }}</dd>
+{{ end }}{{ with .Data.Stack }}<dt>{{ $.T "portfolio.stack" }}</dt><dd>{{ template "portfolio/list" . }}</dd>
+{{ end }}</dl>
+{{ end }}{{ if or .Data.DownloadURL .Data.SourceURL }}<p class="project-links">{{ with .Data.DownloadURL }}<a href="{{ . }}" rel="external">{{ $.T "portfolio.download" }}</a>{{ end }}{{ if and .Data.DownloadURL .Data.SourceURL }} · {{ end }}{{ with .Data.SourceURL }}<a href="{{ . }}" rel="external">{{ $.T "portfolio.source" }}</a>{{ end }}</p>
+{{ end }}{{ with .Data.Blocks }}{{ renderBlocks . }}
+{{ end }}</article>
+{{ with .Data.Next }}<nav class="project-next" aria-label="{{ $.T "portfolio.next" }}"><a href="{{ .URL }}">{{ $.T "portfolio.next" }}: {{ .Title }}</a></nav>
+{{ end }}</main>
+</body>
+</html>{{end}}
+
+{{/* The head tags: the seo head while seo is on, else a plain title. */}}
+{{define "portfolio/head"}}{{ if .ModuleOn "seo" }}{{ include "seo/head" . }}{{ else }}<title>{{ .Data.Title }}</title>
+{{ end }}{{end}}
+
+{{/* The language switcher, when the page has two languages or more. */}}
+{{define "portfolio/langs"}}{{ with .Data.Translations }}{{ if gt (len .) 1 }}<nav class="lang-switch"><ul>
+{{ range . }}<li>{{ if .Current }}<span lang="{{ .Locale }}" aria-current="true">{{ .Locale }}</span>{{ else }}<a href="{{ .URL }}" lang="{{ .Locale }}" hreflang="{{ .Locale }}">{{ .Locale }}</a>{{ end }}</li>
+{{ end }}</ul></nav>
+{{ end }}{{ end }}{{end}}
+
+{{/* A list of words: "iOS, macOS". */}}
+{{define "portfolio/list"}}{{ range $i, $s := . }}{{ if $i }}, {{ end }}{{ $s }}{{ end }}{{end}}
+
+{{/* A project card (portfolio.ProjectCard): the listing and the feature block. */}}
+{{define "portfolio/card"}}<li class="project-card"><a href="{{ .URL }}">{{ with .Cover }}{{ img . "card" }}{{ end }}<span class="project-title">{{ .Title }}</span></a>{{ with .StatusLabel }} <span class="project-status" data-status="{{ $.Status }}">{{ . }}</span>{{ end }}{{ with .Summary }}<p>{{ . }}</p>{{ end }}{{ with .Platforms }}<p class="project-platforms">{{ template "portfolio/list" . }}</p>{{ end }}</li>{{end}}
