@@ -34,7 +34,7 @@ func New(c *content.Module, p *portfolio.Module, f *forms.Module) *Module {
 // (0.1.0 → 0.1.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: "sections", Version: "0.1.0", Description: "Whole page sections as single blocks: hero, services, projects, experience",
+		Name: "sections", Version: "0.1.1", Description: "Whole page sections as single blocks: hero, services, projects, experience",
 		Requires: map[string]string{"blocks": ">=0.2.11", "content": ">=0.2.11", "portfolio": ">=0.1.7", "forms": ">=0.1.9"},
 	}
 }

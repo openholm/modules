@@ -28,16 +28,16 @@ is a portfolio.ProjectView), or one case by page/portfolio.project/<slug>. */}}
 <body>
 {{ template "portfolio/langs" . }}<main class="project">
 <article>
-{{ with .Data.Cover }}<figure class="project-cover">{{ img . "cover" }}</figure>
-{{ end }}<h1>{{ .Data.Title }}</h1>
-{{ with .Data.StatusLabel }}<p class="project-status" data-status="{{ $.Data.Status }}">{{ . }}</p>
-{{ end }}{{ with .Data.Summary }}<p class="project-summary">{{ . }}</p>
+{{ with .Data.Cover }}<figure{{ field $ "cover" }} class="project-cover">{{ img . "cover" }}</figure>
+{{ end }}<h1{{ field $ "title" }}>{{ .Data.Title }}</h1>
+{{ with .Data.StatusLabel }}<p{{ field $ "status" }} class="project-status" data-status="{{ $.Data.Status }}">{{ . }}</p>
+{{ end }}{{ with .Data.Summary }}<p{{ field $ "summary" }} class="project-summary">{{ . }}</p>
 {{ end }}{{ if or .Data.Role .Data.Platforms .Data.Stack }}<dl class="project-facts">
-{{ with .Data.Role }}<dt>{{ $.T "portfolio.role" }}</dt><dd>{{ . }}</dd>
-{{ end }}{{ with .Data.Platforms }}<dt>{{ $.T "portfolio.platforms" }}</dt><dd>{{ template "portfolio/list" . }}</dd>
-{{ end }}{{ with .Data.Stack }}<dt>{{ $.T "portfolio.stack" }}</dt><dd>{{ template "portfolio/list" . }}</dd>
+{{ with .Data.Role }}<dt>{{ $.T "portfolio.role" }}</dt><dd{{ field $ "role" }}>{{ . }}</dd>
+{{ end }}{{ with .Data.Platforms }}<dt>{{ $.T "portfolio.platforms" }}</dt><dd{{ field $ "platforms" }}>{{ template "portfolio/list" . }}</dd>
+{{ end }}{{ with .Data.Stack }}<dt>{{ $.T "portfolio.stack" }}</dt><dd{{ field $ "stack" }}>{{ template "portfolio/list" . }}</dd>
 {{ end }}</dl>
-{{ end }}{{ if or .Data.DownloadURL .Data.SourceURL }}<p class="project-links">{{ with .Data.DownloadURL }}<a href="{{ . }}" rel="external">{{ $.T "portfolio.download" }}</a>{{ end }}{{ if and .Data.DownloadURL .Data.SourceURL }} · {{ end }}{{ with .Data.SourceURL }}<a href="{{ . }}" rel="external">{{ $.T "portfolio.source" }}</a>{{ end }}</p>
+{{ end }}{{ if or .Data.DownloadURL .Data.SourceURL }}<p class="project-links">{{ with .Data.DownloadURL }}<a{{ field $ "download_url" }} href="{{ . }}" rel="external">{{ $.T "portfolio.download" }}</a>{{ end }}{{ if and .Data.DownloadURL .Data.SourceURL }} · {{ end }}{{ with .Data.SourceURL }}<a{{ field $ "source_url" }} href="{{ . }}" rel="external">{{ $.T "portfolio.source" }}</a>{{ end }}</p>
 {{ end }}{{ with .Data.Blocks }}{{ renderBlocks . }}
 {{ end }}</article>
 {{ with .Data.Next }}<nav class="project-next" aria-label="{{ $.T "portfolio.next" }}"><a href="{{ .URL }}">{{ $.T "portfolio.next" }}: {{ .Title }}</a></nav>

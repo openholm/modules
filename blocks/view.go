@@ -52,7 +52,8 @@ type DocRef struct {
 
 // ViewOptions tune how Views builds the views.
 type ViewOptions struct {
-	// Preview marks every view as rendered for the admin preview.
+	// Preview marks every view as rendered for the admin preview, and each object of its data with its place in it
+	// (module.MarkFields), for the template func field.
 	Preview bool
 	// Resolve turns a document reference into the address of its live page. It may be nil, and
 	// ok is false for a document with no live page: such a span then renders as plain text.
@@ -148,6 +149,9 @@ func (m *Module) Views(bs []Block, o ViewOptions) ([]View, error) {
 		if m != nil && b.Type == listingType && m.defs[listingType].Schema != nil {
 			refs = append(refs, listing(v.Data, o)...)
 		}
+		if o.Preview {
+			module.MarkFields(v.Data)
+		}
 		if def.Prepare != nil {
 			data, err := def.Prepare(ctx, v.Data)
 			if err != nil {
@@ -155,6 +159,9 @@ func (m *Module) Views(bs []Block, o ViewOptions) ([]View, error) {
 			}
 			if data == nil {
 				data = map[string]any{}
+			}
+			if o.Preview {
+				module.MarkRoot(data) // it may be a new map
 			}
 			v.Data = data
 			refs = append(refs, takePictures(ctx)...)

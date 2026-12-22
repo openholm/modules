@@ -5,12 +5,14 @@ import (
 	"context"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	"openholm.com/core/module"
 	"openholm.com/core/theme"
 )
 
@@ -47,7 +49,9 @@ func loadTheme(t *testing.T, extra map[string]string) *theme.Theme {
 		}
 	}
 	// The core's img is not here: a stub prints what the templates pass it.
-	th, err := theme.Load(dir, nil, []fs.FS{r.fsys}, r.funcs, append(r.bound, stubImg))
+	funcs := maps.Clone(r.funcs)
+	funcs["field"] = module.FieldAttr // the core's too
+	th, err := theme.Load(dir, nil, []fs.FS{r.fsys}, funcs, append(r.bound, stubImg))
 	if err != nil {
 		t.Fatal(err)
 	}

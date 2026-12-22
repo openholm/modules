@@ -144,7 +144,7 @@ func New(b *blocks.Module, opts ...Option) *Module {
 // and a minor bump is breaking.
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: name, Version: "0.1.6", Description: "Latest GitHub releases of the site's apps",
+		Name: name, Version: "0.1.7", Description: "Latest GitHub releases of the site's apps",
 		Requires: map[string]string{"blocks": ">=0.2.5"},
 	}
 }

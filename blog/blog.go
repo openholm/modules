@@ -84,7 +84,7 @@ func New(c *content.Module, tax *taxonomy.Module, opts ...Option) *Module {
 func (m *Module) Info() module.Info {
 	return module.Info{
 		Name:        "blog",
-		Version:     "0.1.5",
+		Version:     "0.1.6",
 		Description: "Blog: posts, authors, tags and categories, the feed, post, tag, category and author pages, RSS and the latest-posts block",
 		Requires: map[string]string{
 			"content": ">=0.2.8", "blocks": ">=0.2.6", "pages": ">=0.1.2", "seo": ">=0.1.5", "taxonomy": ">=0.2.0",

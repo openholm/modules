@@ -10,10 +10,10 @@ blog.TermView) and page/blog.author (.Data is a blog.AuthorView). */}}
 {{ template "blog/end" . }}{{end}}
 
 {{define "page/blog.post"}}{{ template "blog/start" . }}<article class="post">
-{{ with .Data.Cover }}<figure class="post-cover">{{ img . "cover" }}</figure>
-{{ end }}<h1>{{ .Data.Title }}</h1>
+{{ with .Data.Cover }}<figure{{ field $ "cover" }} class="post-cover">{{ img . "cover" }}</figure>
+{{ end }}<h1{{ field $ "title" }}>{{ .Data.Title }}</h1>
 <p class="post-meta">{{ template "blog/date" .Data }}{{ with .Data.ReadingTime }} · <span class="reading-time">{{ $.T "blog.minutes" . }}</span>{{ end }}{{ with .Data.Category }} · <span class="post-category">{{ range $.Data.Crumbs }}{{ template "blog/term" . }} › {{ end }}{{ template "blog/term" . }}</span>{{ end }}</p>
-{{ with .Data.Summary }}<p class="post-summary">{{ . }}</p>
+{{ with .Data.Summary }}<p{{ field $ "summary" }} class="post-summary">{{ . }}</p>
 {{ end }}{{ with .Data.Blocks }}{{ renderBlocks . }}
 {{ end }}{{ with .Data.Tags }}<ul class="post-tags" aria-label="{{ $.T "blog.tags" }}">
 {{ range . }}<li>{{ template "blog/term" . }}</li>
@@ -33,8 +33,8 @@ blog.TermView) and page/blog.author (.Data is a blog.AuthorView). */}}
 
 {{define "blog/term-page"}}{{ template "blog/start" . }}<div class="blog-term blog-{{ .Data.Kind }}">
 {{ with .Data.Crumbs }}<nav class="term-crumbs" aria-label="{{ $.T "blog.breadcrumbs" }}">{{ range . }}{{ template "blog/term" . }} › {{ end }}</nav>
-{{ end }}<h1>{{ .Data.Title }}</h1>
-{{ with .Data.Description }}<p class="term-description">{{ . }}</p>
+{{ end }}<h1{{ field $ "title" }}>{{ .Data.Title }}</h1>
+{{ with .Data.Description }}<p{{ field $ "description" }} class="term-description">{{ . }}</p>
 {{ end }}{{ with .Data.Children }}<ul class="term-children" aria-label="{{ $.T "blog.subcategories" }}">
 {{ range . }}<li>{{ template "blog/term" . }}</li>
 {{ end }}</ul>
@@ -43,10 +43,10 @@ blog.TermView) and page/blog.author (.Data is a blog.AuthorView). */}}
 
 {{define "page/blog.author"}}{{ template "blog/start" . }}<div class="blog-author">
 <header class="author-profile">
-{{ with .Data.Photo }}<span class="author-photo">{{ img . "thumb" }}</span>
-{{ end }}<h1 class="author-name">{{ .Data.Name }}</h1>
-{{ with .Data.Role }}<p class="author-role">{{ . }}</p>
-{{ end }}{{ with .Data.Bio }}<p class="author-bio">{{ . }}</p>
+{{ with .Data.Photo }}<span{{ field $ "photo" }} class="author-photo">{{ img . "thumb" }}</span>
+{{ end }}<h1{{ field $ "title" }} class="author-name">{{ .Data.Name }}</h1>
+{{ with .Data.Role }}<p{{ field $ "role" }} class="author-role">{{ . }}</p>
+{{ end }}{{ with .Data.Bio }}<p{{ field $ "bio" }} class="author-bio">{{ . }}</p>
 {{ end }}{{ with .Data.Links }}<ul class="author-links">
 {{ range . }}<li><a href="{{ .URL }}" rel="me">{{ .Label }}</a></li>
 {{ end }}</ul>

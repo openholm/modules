@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"openholm.com/core/preview"
+	"openholm.com/core/themetest"
 )
 
 // previewOf answers the editor's preview of entry id of type typ.
@@ -37,16 +38,16 @@ func TestPreviewAuthorAndTerms(t *testing.T) {
 		"category": []string{cat.DocID}})
 
 	ivan = e.update(t, authorType, ivan, "ivan", fields{"title": "Іван Новий", "bio": "Чернетка біографії"})
-	page := e.previewOf(t, authorType, ivan.ID)
+	page := themetest.StripMarks(e.previewOf(t, authorType, ivan.ID))
 	wantIn(t, page, `<h1 class="author-name">Іван Новий</h1>`, "Чернетка біографії", "Привіт")
 
 	goTag = e.update(t, tags, goTag, "go", fields{"title": "Го (чернетка)"})
-	page = e.previewOf(t, tags, goTag.ID)
+	page = themetest.StripMarks(e.previewOf(t, tags, goTag.ID))
 	wantIn(t, page, "<h1>Го (чернетка)</h1>", `class="blog-term blog-tag"`, "Привіт")
 
 	cat = e.update(t, categories, cat, "notatky", fields{"title": "Нотатки (чернетка)"})
-	wantIn(t, e.previewOf(t, categories, cat.ID), "<h1>Нотатки (чернетка)</h1>", `class="blog-term blog-category"`, "Привіт")
-	page = e.previewOf(t, categories, fresh.ID)
+	wantIn(t, themetest.StripMarks(e.previewOf(t, categories, cat.ID)), "<h1>Нотатки (чернетка)</h1>", `class="blog-term blog-category"`, "Привіт")
+	page = themetest.StripMarks(e.previewOf(t, categories, fresh.ID))
 	wantIn(t, page, "<h1>Чернетка категорії</h1>", `class="blog-empty"`)
 
 	m := decode[struct {

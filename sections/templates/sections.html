@@ -2,49 +2,49 @@
 block/<type>. .Data has the stored fields; showcase and projects also have projects ([]portfolio.ProjectCard), and
 intro's form is the form block's view, printed with renderBlock. */}}
 {{define "block/showcase"}}<section class="section section-showcase"{{ template "sections/attrs" . }}>
-{{ with .Data.eyebrow }}<p class="eyebrow">{{ . }}</p>
-{{ end }}<h1>{{ .Data.title }}</h1>
-{{ with .Data.lead }}<p>{{ . }}</p>
+{{ with .Data.eyebrow }}<p{{ field $.Data "eyebrow" }} class="eyebrow">{{ . }}</p>
+{{ end }}<h1{{ field .Data "title" }}>{{ .Data.title }}</h1>
+{{ with .Data.lead }}<p{{ field $.Data "lead" }}>{{ . }}</p>
 {{ end }}{{ with .Data.action }}{{ template "sections/button" . }}
 {{ end }}{{ with .Data.secondary }}{{ template "sections/button" . }}
 {{ end }}{{ template "sections/projects" . }}{{ with .Data.link }}{{ template "sections/link" . }}
 {{ end }}</section>{{end}}
 
 {{define "block/intro"}}<section class="section section-intro"{{ template "sections/attrs" . }}>
-<h1>{{ .Data.title }}</h1>
-{{ with .Data.lead }}<p>{{ . }}</p>
-{{ end }}{{ with .Data.jumps }}<ul class="section-jumps">{{ range . }}<li><a href="#{{ .anchor }}">{{ .label }}</a></li>{{ end }}</ul>
-{{ end }}{{ with .Data.portrait }}<figure>{{ img . "content" }}</figure>
-{{ end }}{{ range .Data.story }}<p>{{ inline .spans }}</p>
+<h1{{ field .Data "title" }}>{{ .Data.title }}</h1>
+{{ with .Data.lead }}<p{{ field $.Data "lead" }}>{{ . }}</p>
+{{ end }}{{ with .Data.jumps }}<ul class="section-jumps">{{ range . }}<li><a{{ field . "label" }} href="#{{ .anchor }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ with .Data.portrait }}<figure{{ field $.Data "portrait" }}>{{ img . "content" }}</figure>
+{{ end }}{{ range .Data.story }}<p{{ field . "spans" }}>{{ inline .spans }}</p>
 {{ end }}{{ with .Data.form }}{{ renderBlock . }}
 {{ end }}</section>{{end}}
 
 {{define "block/offers"}}<section class="section section-offers" data-layout="{{ or .Data.layout "columns" }}"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}<ul>{{ range .Data.items }}<li>{{ with .label }}<p class="eyebrow">{{ . }}</p>{{ end }}<h3>{{ .title }}</h3>{{ with .text }}<p>{{ . }}</p>{{ end }}</li>{{ end }}</ul>
+{{ template "sections/head" . }}<ul>{{ range $it := .Data.items }}<li>{{ with .label }}<p{{ field $it "label" }} class="eyebrow">{{ . }}</p>{{ end }}<h3{{ field . "title" }}>{{ .title }}</h3>{{ with .text }}<p{{ field $it "text" }}>{{ . }}</p>{{ end }}</li>{{ end }}</ul>
 </section>{{end}}
 
 {{define "block/projects"}}{{ if .Data.projects }}<section class="section section-projects"{{ template "sections/attrs" . }}>
 {{ template "sections/head" . }}{{ template "sections/projects" . }}</section>{{ end }}{{end}}
 
 {{define "block/experience"}}<section class="section section-experience"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}<dl>{{ range .Data.stats }}<div><dt>{{ .value }}</dt><dd>{{ .label }}</dd></div>{{ end }}</dl>
-{{ with .Data.areas }}<ul>{{ range . }}<li><h3>{{ .title }}</h3>{{ with .text }}<p>{{ . }}</p>{{ end }}</li>{{ end }}</ul>
+{{ template "sections/head" . }}<dl>{{ range .Data.stats }}<div><dt{{ field . "value" }}>{{ .value }}</dt><dd{{ field . "label" }}>{{ .label }}</dd></div>{{ end }}</dl>
+{{ with .Data.areas }}<ul>{{ range $it := . }}<li><h3{{ field . "title" }}>{{ .title }}</h3>{{ with .text }}<p{{ field $it "text" }}>{{ . }}</p>{{ end }}</li>{{ end }}</ul>
 {{ end }}</section>{{end}}
 
 {{define "block/reviews"}}<section class="section section-reviews"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}{{ range .Data.items }}<blockquote><p>{{ .text }}</p>{{ with .author }}<footer>{{ . }}</footer>{{ end }}</blockquote>
+{{ template "sections/head" . }}{{ range $it := .Data.items }}<blockquote><p{{ field . "text" }}>{{ .text }}</p>{{ with .author }}<footer{{ field $it "author" }}>{{ . }}</footer>{{ end }}</blockquote>
 {{ end }}</section>{{end}}
 
 {{define "block/career"}}<section class="section section-career"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}<ol>{{ range .Data.rows }}<li><span class="when">{{ .when }}</span><p>{{ .text }}</p>{{ with .detail }}<p class="detail">{{ . }}</p>{{ end }}{{ with .cases }}<ul>{{ range . }}<li><p>{{ .task }}</p><p>{{ .work }}</p>{{ with .result }}<p>{{ . }}</p>{{ end }}</li>{{ end }}</ul>{{ end }}</li>{{ end }}</ol>
+{{ template "sections/head" . }}<ol>{{ range $it := .Data.rows }}<li><span{{ field . "when" }} class="when">{{ .when }}</span><p{{ field . "text" }}>{{ .text }}</p>{{ with .detail }}<p{{ field $it "detail" }} class="detail">{{ . }}</p>{{ end }}{{ with .cases }}<ul>{{ range $it2 := . }}<li><p{{ field . "task" }}>{{ .task }}</p><p{{ field . "work" }}>{{ .work }}</p>{{ with .result }}<p{{ field $it2 "result" }}>{{ . }}</p>{{ end }}</li>{{ end }}</ul>{{ end }}</li>{{ end }}</ol>
 </section>{{end}}
 
 {{define "block/fact-sheet"}}<section class="section section-facts"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}<dl>{{ range .Data.items }}<div><dt>{{ .label }}</dt><dd>{{ .value }}</dd></div>{{ end }}</dl>
+{{ template "sections/head" . }}<dl>{{ range .Data.items }}<div><dt{{ field . "label" }}>{{ .label }}</dt><dd{{ field . "value" }}>{{ .value }}</dd></div>{{ end }}</dl>
 </section>{{end}}
 
 {{define "block/text-section"}}<section class="section section-text"{{ template "sections/attrs" . }}>
-{{ template "sections/head" . }}{{ range .Data.body }}<p>{{ inline .spans }}</p>
+{{ template "sections/head" . }}{{ range .Data.body }}<p{{ field . "spans" }}>{{ inline .spans }}</p>
 {{ end }}{{ with .Data.button }}{{ template "sections/button" . }}
 {{ end }}</section>{{end}}
 
@@ -56,14 +56,14 @@ intro's form is the form block's view, printed with renderBlock. */}}
 {{define "sections/attrs"}}{{ with .Anchor }} id="{{ . }}"{{ end }}{{ with .Data.file }} data-file="{{ . }}"{{ end }}{{end}}
 
 {{/* The heading of a section: title, lead and link, each when it is set. */}}
-{{define "sections/head"}}{{ with .Data.title }}<h2>{{ . }}</h2>
-{{ end }}{{ with .Data.lead }}<p>{{ . }}</p>
+{{define "sections/head"}}{{ with .Data.title }}<h2{{ field $.Data "title" }}>{{ . }}</h2>
+{{ end }}{{ with .Data.lead }}<p{{ field $.Data "lead" }}>{{ . }}</p>
 {{ end }}{{ with .Data.link }}{{ template "sections/link" . }}
 {{ end }}{{end}}
 
-{{define "sections/link"}}<p class="section-link"><a href="{{ .href }}">{{ .label }}</a></p>{{end}}
+{{define "sections/link"}}<p class="section-link"><a{{ field . "label" }} href="{{ .href }}">{{ .label }}</a></p>{{end}}
 
-{{define "sections/button"}}<p class="block-button"><a class="button" href="{{ .href }}">{{ .label }}</a></p>{{end}}
+{{define "sections/button"}}<p class="block-button"><a{{ field . "label" }} class="button" href="{{ .href }}">{{ .label }}</a></p>{{end}}
 
 {{define "sections/projects"}}{{ with .Data.projects }}<ul class="project-list">{{ range . }}{{ template "portfolio/card" . }}{{ end }}</ul>
 {{ end }}{{end}}

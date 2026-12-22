@@ -15,33 +15,33 @@ A panel reads: the card, the commands (each label a heading above its box), the 
 steps, then the note. The layout (wide, narrow) is the class download--<layout> (none when unset: wide) and, for narrow, the screenshot's sizes (wide keeps
 the preset's). */}}
 {{define "block/download"}}{{ $d := .Data }}{{ $t := $d.text }}{{ $sizes := "sizes=" }}{{ if eq (print $d.layout) "narrow" }}{{ $sizes = "sizes=(min-width: 60rem) 352px, 70vw" }}{{ end }}<div class="download{{ with $d.layout }} download--{{ . }}{{ end }}"{{ with .Anchor }} id="{{ . }}"{{ end }} data-download>
-{{ with $d.title }}<h2 class="download-title">{{ . }}</h2>
+{{ with $d.title }}<h2{{ field $d "title" }} class="download-title">{{ . }}</h2>
 {{ end }}{{ if $d.tabs }}<div class="download-tabs" role="tablist" aria-label="{{ or $d.title $t.systems }}" hidden>
 {{ range $i, $p := $d.panels }}<button type="button" role="tab" class="download-tab" id="{{ $p.id }}-tab" aria-controls="{{ $p.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-os="{{ $p.os }}">{{ $p.label }}<span class="download-your" data-your hidden> {{ $t.yourSystem }}</span></button>
 {{ end }}</div>
 {{ end }}{{ range $i, $p := $d.panels }}<section class="download-panel" id="{{ $p.id }}" data-os="{{ $p.os }}">
 <div class="download-text">
-<h3 class="download-panel-title">{{ or $p.title $p.label }}</h3>
-{{ with $p.requirements }}<p class="download-requirements">{{ . }}</p>
+<h3{{ field $p "title" }} class="download-panel-title">{{ or $p.title $p.label }}</h3>
+{{ with $p.requirements }}<p{{ field $p "requirements" }} class="download-requirements">{{ . }}</p>
 {{ end }}{{ with $p.main }}<div class="download-card" data-download-card>
 {{ if $p.many }}<fieldset class="download-formats" data-formats hidden>
 <legend>{{ $t.format }}</legend>
-{{ range $j, $f := $p.formats }}<label class="download-format"><input type="radio" name="{{ $p.id }}-format" value="{{ $j }}" data-format data-href="{{ $f.href }}" data-label="{{ $f.button }}" data-size="{{ $f.size }}"{{ if eq $j 0 }} checked{{ end }}> <span class="download-format-label">{{ $f.label }}</span>{{ with $f.hint }} <span class="download-format-hint">{{ . }}</span>{{ end }}{{ with $f.size }} <span class="download-format-size">{{ . }}</span>{{ end }}</label>
+{{ range $j, $f := $p.formats }}<label class="download-format"><input type="radio" name="{{ $p.id }}-format" value="{{ $j }}" data-format data-href="{{ $f.href }}" data-label="{{ $f.button }}" data-size="{{ $f.size }}"{{ if eq $j 0 }} checked{{ end }}> <span{{ field $f "label" }} class="download-format-label">{{ $f.label }}</span>{{ with $f.hint }} <span{{ field $f "hint" }} class="download-format-hint">{{ . }}</span>{{ end }}{{ with $f.size }} <span class="download-format-size">{{ . }}</span>{{ end }}</label>
 {{ end }}</fieldset>
 {{ end }}{{ template "releases/button" . }}
-{{ if $p.many }}<ul class="download-other" aria-label="{{ $t.otherFormats }}" data-format-links>{{ range $j, $f := $p.formats }}{{ if $j }}<li>{{ with $f.href }}<a href="{{ . }}">{{ $f.label }}</a>{{ else }}{{ $f.label }}{{ end }}{{ with $f.hint }} · {{ . }}{{ end }}{{ with $f.size }} · {{ . }}{{ end }}</li>{{ end }}{{ end }}</ul>
+{{ if $p.many }}<ul class="download-other" aria-label="{{ $t.otherFormats }}" data-format-links>{{ range $j, $f := $p.formats }}{{ if $j }}<li>{{ with $f.href }}<a{{ field $f "label" }} href="{{ . }}">{{ $f.label }}</a>{{ else }}{{ $f.label }}{{ end }}{{ with $f.hint }} · {{ . }}{{ end }}{{ with $f.size }} · {{ . }}{{ end }}</li>{{ end }}{{ end }}</ul>
 {{ end }}{{ template "releases/checks" $p.checks }}</div>
 {{ end }}{{ with $p.commands }}<div class="download-commands">
-{{ range . }}{{ with .label }}<p class="download-command-label">{{ . }}</p>
-{{ end }}<div class="download-command"><pre><code id="{{ .id }}">{{ .text }}</code></pre>{{ template "releases/copy" .copy }}</div>
+{{ range $it := . }}{{ with .label }}<p{{ field $it "label" }} class="download-command-label">{{ . }}</p>
+{{ end }}<div class="download-command"><pre><code{{ field . "text" }} id="{{ .id }}">{{ .text }}</code></pre>{{ template "releases/copy" .copy }}</div>
 {{ end }}</div>
-{{ end }}{{ with $p.links }}<ul class="download-panel-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
-{{ end }}{{ with $p.steps }}<ol class="download-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
-{{ end }}{{ with $p.note }}<p class="download-note">{{ . }}</p>
+{{ end }}{{ with $p.links }}<ul class="download-panel-links">{{ range . }}<li><a{{ field . "label" }} href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ with $p.steps }}<ol class="download-steps">{{ range . }}<li{{ field . "text" }}>{{ .text }}</li>{{ end }}</ol>
+{{ end }}{{ with $p.note }}<p{{ field $p "note" }} class="download-note">{{ . }}</p>
 {{ end }}</div>
 {{ with $p.image }}<div class="download-image">{{ if $i }}{{ img . "content" "lazy" $sizes }}{{ else }}{{ img . "content" $sizes }}{{ end }}</div>
 {{ end }}</section>
-{{ end }}{{ with $d.links }}<ul class="download-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ with $d.links }}<ul class="download-links">{{ range . }}<li><a{{ field . "label" }} href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
 {{ end }}{{ $d.script }}</div>{{end}}
 
 {{/* A download button: a format of a download block or the zip of an extension-install block (.href, .button,

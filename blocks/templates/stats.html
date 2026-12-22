@@ -1,1 +1,1 @@
-{{define "block/stats"}}<dl class="block-stats"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ range .Data.items }}<div><dt>{{ .value }}</dt><dd>{{ .label }}</dd></div>{{ end }}</dl>{{end}}
+{{define "block/stats"}}<dl class="block-stats"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}>{{ range .Data.items }}<div><dt{{ field . "value" }}>{{ .value }}</dt><dd{{ field . "label" }}>{{ .label }}</dd></div>{{ end }}</dl>{{end}}

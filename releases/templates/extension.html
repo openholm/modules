@@ -11,19 +11,19 @@ data-ready on the block. */}}
 {{ range $s := $d.stores }}<article class="extension-store" data-store="{{ $s.family }}">
 <h3 class="extension-store-title">{{ or $s.browsers $s.label }}<span class="extension-your" data-your hidden> {{ $t.yourBrowser }}</span></h3>
 {{ with $s.minText }}<p class="extension-min">{{ . }}</p>
-{{ end }}{{ with $s.url }}<p class="extension-store-link"><a href="{{ . }}">{{ $s.label }}</a></p>
-{{ end }}{{ with $s.id }}<p class="extension-id">{{ $t.extensionID }}: <code>{{ . }}</code></p>
-{{ end }}{{ with $s.steps }}<ol class="extension-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
+{{ end }}{{ with $s.url }}<p class="extension-store-link"><a{{ field $s "label" }} href="{{ . }}">{{ $s.label }}</a></p>
+{{ end }}{{ with $s.id }}<p class="extension-id">{{ $t.extensionID }}: <code{{ field $s "id" }}>{{ . }}</code></p>
+{{ end }}{{ with $s.steps }}<ol class="extension-steps">{{ range . }}<li{{ field . "text" }}>{{ .text }}</li>{{ end }}</ol>
 {{ end }}{{ if eq $s.family "chromium" }}{{ with $d.zip }}<details class="extension-zip">
-<summary>{{ .label }}</summary>
+<summary{{ field . "label" }}>{{ .label }}</summary>
 <div class="download-card">{{ template "releases/button" . }}</div>
-{{ with .steps }}<ol class="extension-steps">{{ range . }}<li>{{ .text }}</li>{{ end }}</ol>
+{{ with .steps }}<ol class="extension-steps">{{ range . }}<li{{ field . "text" }}>{{ .text }}</li>{{ end }}</ol>
 {{ end }}</details>
 {{ end }}{{ end }}</article>
 {{ end }}</div>
 {{ $cmd := "" }}{{ with $d.verify }}{{ $cmd = .command }}{{ end }}{{ if or $cmd $d.checks }}<section class="extension-verify">
 <h3 class="extension-verify-title">{{ $t.verify }}</h3>
-{{ with $cmd }}<div class="download-command"><pre><code id="{{ $d.verify.id }}">{{ . }}</code></pre>{{ template "releases/copy" $d.verify.copy }}</div>
+{{ with $cmd }}<div class="download-command"><pre><code{{ field $d.verify "command" }} id="{{ $d.verify.id }}">{{ . }}</code></pre>{{ template "releases/copy" $d.verify.copy }}</div>
 {{ end }}{{ template "releases/checks" $d.checks }}</section>
-{{ end }}{{ with $d.links }}<ul class="extension-links">{{ range . }}<li><a href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
+{{ end }}{{ with $d.links }}<ul class="extension-links">{{ range . }}<li><a{{ field . "label" }} href="{{ .href }}">{{ .label }}</a></li>{{ end }}</ul>
 {{ end }}{{ $d.script }}</div>{{end}}

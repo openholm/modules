@@ -1,1 +1,1 @@
-{{define "block/button"}}<p class="block-button"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}><a class="button button-{{ or .Data.style "primary" }}" href="{{ .Data.href }}">{{ .Data.label }}</a></p>{{end}}
+{{define "block/button"}}<p class="block-button"{{ if .Anchor }} id="{{ .Anchor }}"{{ end }}><a{{ field .Data "label" }} class="button button-{{ or .Data.style "primary" }}" href="{{ .Data.href }}">{{ .Data.label }}</a></p>{{end}}

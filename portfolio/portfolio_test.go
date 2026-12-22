@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uptrace/bun"
+
 	"openholm.com/core/app"
 	"openholm.com/core/config"
 	"openholm.com/core/events"
@@ -32,6 +34,7 @@ type env struct {
 	p    *Module
 	site site.Site
 	host string
+	db   *bun.DB
 }
 
 // newEnv builds a real app with blocks, content, pages, seo and portfolio, migrated, with one site on theme.
@@ -44,9 +47,10 @@ func newEnv(t *testing.T, theme string) env {
 	b := blocks.New()
 	c := content.New(b)
 	var pub func(context.Context, events.Event)
+	var db *bun.DB
 	cfg := config.Config{Addr: "127.0.0.1:0", DataDir: t.TempDir(), AdminHost: "admin.localhost"}
 	p := New(c)
-	parts := append([]module.Module{b, c, pages.New(c), seo.New(c), p, busCapture{&pub}}, testThemes(t)...)
+	parts := append([]module.Module{b, c, pages.New(c), seo.New(c), p, busCapture{&pub, &db}}, testThemes(t)...)
 	a, err := app.New(ctx, cfg, parts...)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +64,7 @@ func newEnv(t *testing.T, theme string) env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return env{app: a, pub: pub, c: c, p: p, site: s, host: host}
+	return env{app: a, pub: pub, c: c, p: p, site: s, host: host, db: db}
 }
 
 // testThemes are the fixture themes in testdata/themes, as parts of the build.
@@ -82,11 +86,12 @@ func testThemes(t *testing.T) []module.Module {
 // busCapture hands the app's event bus to the test.
 type busCapture struct {
 	pub *func(context.Context, events.Event)
+	db  **bun.DB
 }
 
 func (busCapture) Info() module.Info { return module.Info{Name: "buscapture", Version: "0.1.0"} }
 func (b busCapture) Register(r module.Registrar) error {
-	*b.pub = r.Publish
+	*b.pub, *b.db = r.Publish, r.DB()
 	return nil
 }
 
