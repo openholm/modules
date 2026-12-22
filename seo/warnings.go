@@ -43,7 +43,7 @@ func (m *Module) warnings(ctx context.Context, s site.Site, typ string, e module
 		desc, _ := fields[name].(string)
 		switch n := utf8.RuneCountInString(strings.TrimSpace(desc)); {
 		case n == 0:
-			add("/fields/"+name, "No description of its own: search results show the start of the page text")
+			add("/fields/"+name, "No description of its own: search results show text picked from the page")
 		case n > SummaryLength:
 			add("/fields/"+name, fmt.Sprintf("Description is %d characters: search results show about %d", n, SummaryLength))
 		}
@@ -52,11 +52,15 @@ func (m *Module) warnings(ctx context.Context, s site.Site, typ string, e module
 	f := fieldsOf(e.Fields, noindex)
 	own := strings.TrimSpace(f.Title)
 	home := m.content.Path(typ, e.Slug) == "/"
-	title, with := cmp.Or(own, e.Title), " with the site name"
+	title := cmp.Or(own, e.Title)
 	if home {
-		title, with = cmp.Or(own, s.Name), ""
+		title = cmp.Or(own, s.Name)
 	}
 	pattern, _ := m.r.Setting(ctx, s.ID, "seo.titlePattern").(string)
+	with := ""
+	if !home && strings.Contains(pattern, "{site}") {
+		with = " with the site name"
+	}
 	if n := utf8.RuneCountInString(seoTitle(pattern, title, s.Name, home)); n > TitleLength {
 		add("/fields/seo/title", fmt.Sprintf("Page title is %d characters%s: search results show about %d", n, with, TitleLength))
 	}

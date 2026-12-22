@@ -145,3 +145,30 @@ func TestWarningsSharedCover(t *testing.T) {
 	}
 	wantPointers(t, pointersOf(tr))
 }
+
+// The messages say only what holds for every type (terms and authors have no generated description) and pattern.
+func TestWarningMessages(t *testing.T) {
+	e := newEnv(t, "head")
+	long := strings.Repeat("x", 70)
+	msg := func(slug, pointer string) string {
+		t.Helper()
+		en, _ := e.draft(t, "pages.page", slug, `{"title":"`+long+`"}`)
+		for _, w := range en.Warnings {
+			if w.Pointer == pointer {
+				return w.Message
+			}
+		}
+		t.Fatalf("no warning at %s", pointer)
+		return ""
+	}
+	if got, want := msg("a", atDesc), "No description of its own: search results show text picked from the page"; got != want {
+		t.Errorf("description: %q, want %q", got, want)
+	}
+	if got, want := msg("b", atTitle), "Page title is 74 characters with the site name: search results show about 60"; got != want {
+		t.Errorf("title: %q, want %q", got, want)
+	}
+	e.setting(t, "seo", `{"titlePattern":"{page}"}`)
+	if got, want := msg("c", atTitle), "Page title is 70 characters: search results show about 60"; got != want {
+		t.Errorf("title without the site name: %q, want %q", got, want)
+	}
+}
