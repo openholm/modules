@@ -10,6 +10,8 @@ shared, the other languages of the page, a sitemap and structured data. Old addr
 ## Gives
 - Search fields on every page, post, project or term that has a public address: a title for search results, a switch
   that hides the page from search engines, a canonical address, a title, description and picture for social networks.
+- Suggestions in the publish checklist, which never stop publishing: no description or one longer than search results
+  show, a page title too long for them, no picture for shared links.
 - Site defaults in the admin: whether a person or an organization publishes the site and its name in each language,
   a pattern for page titles, a default picture for shared links, and a switch that keeps the whole site out of search
   engines until launch.

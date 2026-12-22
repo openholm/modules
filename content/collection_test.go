@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"openholm.com/core/module"
+	"openholm.com/core/site"
 	"openholm.com/modules/blocks"
 )
 
@@ -412,5 +413,42 @@ func TestPublishHiddenRequired(t *testing.T) {
 	var f map[string]any
 	if json.Unmarshal(pub.Fields, &f); f["url"] != "x" {
 		t.Errorf("fields = %s, want url kept", pub.Fields)
+	}
+}
+
+// Warnings of other modules join the entry's own as advice, on every answer with the full entry; they never stop a
+// publish and are left out of lists.
+func TestAddWarnings(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.c.AddWarnings(func(_ context.Context, s site.Site, typ string, en module.Entry) []module.FieldError {
+		if s.ID != e.site.ID || typ != "test.doc" || en.Title != "Hello" {
+			t.Errorf("hook got site %d, type %q, title %q", s.ID, typ, en.Title)
+		}
+		return []module.FieldError{{Pointer: "/fields/title", Message: "short"}}
+	})
+	want := module.FieldError{Pointer: "/fields/title", Message: "short", Advice: true}
+	check := func(name string, en module.Entry, err error) module.Entry {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(en.Warnings) != 1 || en.Warnings[0] != want || len(en.Issues) != 0 {
+			t.Errorf("%s: warnings %+v, issues %+v", name, en.Warnings, en.Issues)
+		}
+		return en
+	}
+	cur := e.create(t, "a")
+	got, err := e.coll().Get(ctx, e.site.ID, cur.ID)
+	cur = check("get", got, err)
+	in := e.save("b", "[]")
+	in.Version = cur.Version
+	got, err = e.coll().Update(ctx, cur.ID, in)
+	cur = check("update", got, err)
+	got, err = e.coll().Publish(ctx, e.site.ID, cur.ID, cur.Version, "", 1)
+	check("publish", got, err)
+	list, err := e.coll().List(ctx, e.site.ID, "en")
+	if err != nil || len(list) != 1 || len(list[0].Warnings) != 0 {
+		t.Errorf("list = %+v (%v), want one row without warnings", list, err)
 	}
 }

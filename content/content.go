@@ -92,6 +92,7 @@ type Module struct {
 	smaps  map[string]sitemapPath              // type -> TypeDef.SitemapPath
 	admins map[string]adminPaths               // type -> TypeDef.AdminPaths
 	checks map[string]saveCheck                // type -> TypeDef.Check
+	advice []WarningsFunc                      // AddWarnings, in order
 	seo    []TypeDef                           // types declared with SEO, by name
 	sites  *site.Store
 	media  module.MediaLookup // resolves media values for pages (MediaOf)
@@ -198,6 +199,41 @@ func (m *Module) DefineType(d TypeDef) error {
 		slices.SortFunc(m.seo, func(a, b TypeDef) int { return cmp.Compare(a.Name, b.Name) })
 	}
 	return nil
+}
+
+// WarningsFunc gives what the publish checklist should suggest about the draft of entry e of type typ on site s: advice,
+// which never stops a publish. The shared fields of e are the default language's.
+type WarningsFunc func(ctx context.Context, s site.Site, typ string, e module.Entry) []module.FieldError
+
+// AddWarnings adds f to what an entry read with its blocks (Get, and the answer of every write) warns about; each
+// warning is marked as advice. Safe to call before or during Register.
+func (m *Module) AddWarnings(f WarningsFunc) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.advice = append(m.advice, f)
+}
+
+// adviceOn is what the functions of AddWarnings give for e.
+func (m *Module) adviceOn(ctx context.Context, s site.Site, typ string, e module.Entry) []module.FieldError {
+	m.mu.RLock()
+	fs := slices.Clone(m.advice)
+	m.mu.RUnlock()
+	var out []module.FieldError
+	for _, f := range fs {
+		for _, w := range f(ctx, s, typ, e) {
+			w.Advice = true
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// HasField reports whether the fields schema of type typ has the top-level property name.
+func (m *Module) HasField(typ, name string) bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	s := m.types[typ]
+	return s != nil && s.Properties[name] != nil
 }
 
 // Provided implements module.Provider: the defined content types by name, each owned by the module named before the

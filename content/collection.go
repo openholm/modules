@@ -224,6 +224,7 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 	var warns []module.FieldError
 	es[0].Issues, warns = c.issues(s.Theme, es[0].Fields, es[0].Blocks) // the draft a publish checks (sharedChecked)
 	es[0].Warnings = append(es[0].Warnings, warns...)
+	es[0].Warnings = append(es[0].Warnings, c.m.adviceOn(ctx, s, c.typ, es[0])...)
 	return es[0], nil
 }
 
