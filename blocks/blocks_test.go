@@ -659,3 +659,40 @@ func TestListValidates(t *testing.T) {
 		t.Errorf("Schemas()[list] = %q, want label List and a schema", got.Label)
 	}
 }
+
+// clipSchema: url is required and shows for a video only.
+const clipSchema = `{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{
+	"kind":{"type":"string","enum":["image","video"],"default":"image"},
+	"url":{"type":"string","title":"Address","maxLength":5,"x-openholm-visible-when":{"field":"kind","equals":"video"}},
+	"title":{"type":"string"}}}`
+
+func TestCheckHiddenField(t *testing.T) {
+	m := New()
+	if err := m.Define(Def{Type: "clip", Schema: []byte(clipSchema)}); err != nil {
+		t.Fatal(err)
+	}
+	for data, want := range map[string]string{
+		`{"title":"t"}`: "",
+		`{"title":"t","kind":"image","url":"too long"}`: "",
+		`{"title":"t","kind":"video"}`:                  "/data Address: required",
+		`{"title":"t","kind":"video","url":"too long"}`: "/data/url Address: at most 5 characters",
+	} {
+		got := ""
+		for _, e := range m.Check(blk("clip", "", data)) {
+			got += e.Pointer + " " + e.Message
+		}
+		if got != want {
+			t.Errorf("Check %s = %q, want %q", data, got, want)
+		}
+		if err := m.Validate("", []Block{blk("clip", "", data)}); (err != nil) != (want != "") {
+			t.Errorf("Validate %s: %v", data, err)
+		}
+	}
+}
+
+func TestDefineRefusesCondition(t *testing.T) {
+	err := New().Define(Def{Type: "clip", Schema: []byte(`{"type":"object","properties":{"url":{"x-openholm-visible-when":{"field":"nope"}}}}`)})
+	if err == nil || !strings.Contains(err.Error(), `"clip"`) || !strings.Contains(err.Error(), `unknown field "nope"`) {
+		t.Errorf("err = %v", err)
+	}
+}

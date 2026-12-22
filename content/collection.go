@@ -349,7 +349,7 @@ func (c collection) issues(theme string, fields, blocksJSON json.RawMessage) (er
 	} else {
 		schema, _ := c.m.schema(c.typ)
 		unused := c.m.unusedFields(theme, c.typ)
-		for _, fe := range blocks.PointerErrors(schema.Validate(f), schema, "/fields") {
+		for _, fe := range blocks.PointerErrors(schema.Validate(f), schema.Schema, "/fields") {
 			if under(fe.Pointer, "/fields", unused) {
 				warns = append(warns, fe)
 			} else {

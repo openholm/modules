@@ -2,7 +2,6 @@
 package content
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -16,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/uptrace/bun"
 
+	"openholm.com/core/formschema"
 	"openholm.com/core/module"
 	"openholm.com/core/site"
 	"openholm.com/core/theme"
@@ -83,7 +82,7 @@ type Module struct {
 	now    func() time.Time // clock; tests may replace it
 
 	mu     sync.RWMutex
-	types  map[string]*jsonschema.Schema
+	types  map[string]*formschema.Schema
 	fields map[string][]byte                   // type -> fields schema as declared (Provided)
 	titles map[string]string                   // type -> title field
 	descs  map[string]string                   // type -> description field
@@ -109,7 +108,7 @@ func New(b *blocks.Module) *Module {
 		stdin:  os.Stdin,
 		stdout: os.Stdout,
 		now:    func() time.Time { return time.Now().UTC() },
-		types:  map[string]*jsonschema.Schema{},
+		types:  map[string]*formschema.Schema{},
 		fields: map[string][]byte{},
 		titles: map[string]string{},
 		descs:  map[string]string{},
@@ -125,7 +124,7 @@ func New(b *blocks.Module) *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "content", Version: "0.2.11", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.10"}}
+	return module.Info{Name: "content", Version: "0.2.12", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.12"}}
 }
 
 // Register implements module.Module.
@@ -149,17 +148,7 @@ func (m *Module) DefineType(d TypeDef) error {
 	if !typeNameRe.MatchString(d.Name) {
 		return fmt.Errorf("content: invalid type name %q", d.Name)
 	}
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(d.Fields))
-	if err != nil {
-		return fmt.Errorf("content: schema for %q: %w", d.Name, err)
-	}
-	c := jsonschema.NewCompiler()
-	c.DefaultDraft(jsonschema.Draft2020)
-	url := "mem:///" + d.Name + ".json"
-	if err := c.AddResource(url, doc); err != nil {
-		return fmt.Errorf("content: schema for %q: %w", d.Name, err)
-	}
-	s, err := c.Compile(url)
+	s, err := formschema.Compile(d.Name, d.Fields)
 	if err != nil {
 		return fmt.Errorf("content: schema for %q: %w", d.Name, err)
 	}
@@ -268,7 +257,7 @@ func (m *Module) SitemapPath(ctx context.Context, siteID int64, typ string, e En
 	return rule(e.Slug), true
 }
 
-func (m *Module) schema(typ string) (*jsonschema.Schema, bool) {
+func (m *Module) schema(typ string) (*formschema.Schema, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	s, ok := m.types[typ]

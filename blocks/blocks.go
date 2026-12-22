@@ -2,7 +2,6 @@
 package blocks
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/rand"
@@ -23,6 +22,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
+	"openholm.com/core/formschema"
 	"openholm.com/core/module"
 	"openholm.com/core/theme"
 )
@@ -76,7 +76,7 @@ type Def struct {
 
 // Module is the blocks module.
 type Module struct {
-	schemas   map[string]*jsonschema.Schema
+	schemas   map[string]*formschema.Schema
 	defs      map[string]Def
 	listTypes []string // the types a listing may show, sorted (Listable)
 
@@ -92,7 +92,7 @@ type Module struct {
 
 // New returns the module with the M1 block set defined.
 func New() *Module {
-	m := &Module{schemas: map[string]*jsonschema.Schema{}, defs: map[string]Def{}}
+	m := &Module{schemas: map[string]*formschema.Schema{}, defs: map[string]Def{}}
 	for _, d := range defaultDefs() {
 		if err := m.Define(d); err != nil {
 			panic("blocks: bad built-in definition: " + err.Error())
@@ -104,7 +104,7 @@ func New() *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "blocks", Version: "0.2.11", Description: "Blocks for page content"}
+	return module.Info{Name: "blocks", Version: "0.2.12", Description: "Blocks for page content"}
 }
 
 // Register implements module.Module.
@@ -170,17 +170,7 @@ func (m *Module) Define(d Def) error {
 	if d.Group != "" && !slices.Contains(module.BlockGroups, d.Group) {
 		return fmt.Errorf("blocks: block %q: unknown group %q", d.Type, d.Group)
 	}
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(d.Schema))
-	if err != nil {
-		return fmt.Errorf("blocks: schema for %q: %w", d.Type, err)
-	}
-	c := jsonschema.NewCompiler()
-	c.DefaultDraft(jsonschema.Draft2020)
-	url := "mem:///" + d.Type + ".json"
-	if err := c.AddResource(url, doc); err != nil {
-		return fmt.Errorf("blocks: schema for %q: %w", d.Type, err)
-	}
-	s, err := c.Compile(url)
+	s, err := formschema.Compile(d.Type, d.Schema)
 	if err != nil {
 		return fmt.Errorf("blocks: schema for %q: %w", d.Type, err)
 	}
@@ -240,7 +230,7 @@ func (m *Module) Check(b Block) []module.FieldError {
 	if err := json.Unmarshal(b.Data, &data); err != nil {
 		return append(errs, module.FieldError{Pointer: "/data", Message: "data is not valid JSON"})
 	}
-	return append(errs, PointerErrors(schema.Validate(data), schema, "/data")...)
+	return append(errs, PointerErrors(schema.Validate(data), schema.Schema, "/data")...)
 }
 
 // PointerErrors turns a jsonschema validation error into one FieldError per violation,

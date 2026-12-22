@@ -372,3 +372,45 @@ func TestBlocksNullRefused(t *testing.T) {
 		t.Errorf("absent blocks refused: %v", err)
 	}
 }
+
+// A required field hidden by its condition does not stop a publish; its stored value is kept.
+func TestPublishHiddenRequired(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if err := e.c.DefineType(TypeDef{Name: "test.clip", Fields: []byte(`{"type":"object","required":["title","url"],"properties":{
+		"title":{"type":"string"},"kind":{"type":"string","enum":["image","video"],"default":"image"},
+		"url":{"type":"string","minLength":3,"x-openholm-visible-when":{"field":"kind","equals":"video"}}}}`)}); err != nil {
+		t.Fatal(err)
+	}
+	coll := e.c.Collection("test.clip")
+	in := e.save("clip", "[]")
+	in.Fields = json.RawMessage(`{"title":"T"}`)
+	cur, err := coll.Create(ctx, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cur, err = coll.Publish(ctx, e.site.ID, cur.ID, cur.Version, "", 1); err != nil {
+		t.Fatalf("publish with the field hidden: %v", err)
+	}
+	put := func(fields string) {
+		t.Helper()
+		in.Fields, in.Version = json.RawMessage(fields), cur.Version
+		if cur, err = coll.Update(ctx, cur.ID, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(`{"title":"T","kind":"video"}`)
+	_, err = coll.Publish(ctx, e.site.ID, cur.ID, cur.Version, "", 1)
+	if got := pointers(t, err); len(got) != 1 || got["/fields"] != "Url: required" {
+		t.Errorf("publish with the field visible = %v", got)
+	}
+	put(`{"title":"T","kind":"image","url":"x"}`)
+	pub, err := coll.Publish(ctx, e.site.ID, cur.ID, cur.Version, "", 1)
+	if err != nil {
+		t.Fatalf("publish with a short hidden value: %v", err)
+	}
+	var f map[string]any
+	if json.Unmarshal(pub.Fields, &f); f["url"] != "x" {
+		t.Errorf("fields = %s, want url kept", pub.Fields)
+	}
+}
