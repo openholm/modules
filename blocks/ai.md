@@ -20,6 +20,8 @@ figures, and lists of the newest pages or posts. Editors stack them in order; th
   title and description.
 - Every block can carry an anchor for in-page links (`/about#team`).
 - For themes and other modules: summaries, word counts and reading time taken from the blocks' text.
+- A `global` block stands for a global block stored once per site (the globals module): the page shows that block's
+  live blocks in its place, in the page's language, and they change on every page when it is published again.
 - Themes can add block types of their own; after a theme switch, blocks of the old theme stay in the content and are
   hidden on the site.
 

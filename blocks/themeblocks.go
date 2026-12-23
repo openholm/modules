@@ -41,7 +41,7 @@ func (m *Module) SchemasFor(theme string) map[string]module.BlockSchema {
 	for t, d := range m.defs {
 		if d.theme == "" || d.theme == theme {
 			out[t] = module.BlockSchema{Label: d.Label, Schema: json.RawMessage(d.Schema), Icon: d.Icon, Group: d.Group,
-				Prepared: d.Prepare != nil || t == listingType}
+				Prepared: d.Prepare != nil || t == listingType, Kind: d.Kind}
 		}
 	}
 	return out
@@ -79,10 +79,10 @@ func (m *Module) Unknown(b Block) bool {
 
 // Unsupported reports whether b's type (deprecated names read as their replacements) is a module block type the theme
 // does not render (theme.json supports): kept in the content, not offered, not rendered on a site with theme. A
-// theme's own block type and an unknown type are never unsupported.
+// theme's own block type, the reference to a global block and an unknown type are never unsupported.
 func (m *Module) Unsupported(theme string, b Block) bool {
 	d, ok := m.defs[m.canonical(b).Type]
-	return ok && d.theme == "" && !module.BlockSupported(m.supports[theme], d.Type)
+	return ok && d.theme == "" && d.Kind != module.BlockKindGlobal && !module.BlockSupported(m.supports[theme], d.Type)
 }
 
 // UnusedFields returns, sorted, the top-level data properties of b's type that the theme does not use (its supports

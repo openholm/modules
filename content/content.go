@@ -83,22 +83,23 @@ type Module struct {
 	stdout io.Writer
 	now    func() time.Time // clock; tests may replace it
 
-	mu     sync.RWMutex
-	types  map[string]*formschema.Schema
-	fields map[string][]byte                   // type -> fields schema as declared (Provided)
-	titles map[string]string                   // type -> title field
-	descs  map[string]string                   // type -> description field
-	paths  map[string]func(slug string) string // type -> address rule
-	sorts  map[string]func(a, b Entry) int     // type -> listing order
-	shared map[string][]string                 // type -> shared fields (x-openholm-shared), sorted
-	smaps  map[string]sitemapPath              // type -> TypeDef.SitemapPath
-	admins map[string]adminPaths               // type -> TypeDef.AdminPaths
-	checks map[string]saveCheck                // type -> TypeDef.Check
-	advice []WarningsFunc                      // AddWarnings, in order
-	seo    []TypeDef                           // types declared with SEO, by name
-	sites  *site.Store
-	media  module.MediaLookup // resolves media values for pages (MediaOf)
-	warned sync.Map           // entry/version keys of malformed live fields already logged (HiddenFromSearch)
+	mu      sync.RWMutex
+	types   map[string]*formschema.Schema
+	fields  map[string][]byte                   // type -> fields schema as declared (Provided)
+	titles  map[string]string                   // type -> title field
+	descs   map[string]string                   // type -> description field
+	paths   map[string]func(slug string) string // type -> address rule
+	sorts   map[string]func(a, b Entry) int     // type -> listing order
+	shared  map[string][]string                 // type -> shared fields (x-openholm-shared), sorted
+	smaps   map[string]sitemapPath              // type -> TypeDef.SitemapPath
+	admins  map[string]adminPaths               // type -> TypeDef.AdminPaths
+	checks  map[string]saveCheck                // type -> TypeDef.Check
+	advice  []WarningsFunc                      // AddWarnings, in order
+	globals GlobalsFunc                         // SetGlobals; nil: references to global blocks render nothing
+	seo     []TypeDef                           // types declared with SEO, by name
+	sites   *site.Store
+	media   module.MediaLookup // resolves media values for pages (MediaOf)
+	warned  sync.Map           // entry/version keys of malformed live fields already logged (HiddenFromSearch)
 	// supports are the compiled themes' theme.json supports by theme id (Registrar.ThemeSupports, set in Ready):
 	// supports.go keeps and warns about what a site's theme does not use.
 	supports map[string]*theme.Supports
@@ -127,7 +128,7 @@ func New(b *blocks.Module) *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "content", Version: "0.2.13", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.12"}}
+	return module.Info{Name: "content", Version: "0.2.14", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.13"}}
 }
 
 // Register implements module.Module.
@@ -201,6 +202,22 @@ func (m *Module) DefineType(d TypeDef) error {
 		slices.SortFunc(m.seo, func(a, b TypeDef) int { return cmp.Compare(a.Name, b.Name) })
 	}
 	return nil
+}
+
+// GlobalsFunc gives the blocks global block doc shows on a page in locale on site s: its live blocks in that language
+// (else in the default language), nil for none. It tags the render with the document, so a publish of it drops the
+// cached pages.
+type GlobalsFunc func(ctx context.Context, s site.Site, locale, doc string) []blocks.Block
+
+// SetGlobals sets the source of global blocks the pages' views read (blocks.ViewOptions.Global). One module (globals)
+// sets it, before or during Register; a second call panics, as a programming error.
+func (m *Module) SetGlobals(f GlobalsFunc) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.globals != nil {
+		panic("content: SetGlobals called twice")
+	}
+	m.globals = f
 }
 
 // WarningsFunc gives what the publish checklist should suggest about the draft of entry e of type typ on site s: advice,

@@ -45,6 +45,11 @@ func NewID() string {
 	return hex.EncodeToString(b[:])
 }
 
+// GlobalType is the block type that places a global block (a set of blocks stored once per site) in an entry: data
+// {"doc": "<document id>"}. Views puts the global block's blocks in its place through ViewOptions.Global; the
+// globals module defines the type.
+const GlobalType = "global"
+
 // Block is one stored content block.
 type Block struct {
 	ID     string          `json:"id,omitempty"` // stable within an entry; ^[a-z0-9]{6,32}$
@@ -64,6 +69,9 @@ type Def struct {
 	// Owner is the module that defines the type on its own behalf ("forms"); empty for the blocks module's own types.
 	// The catalog lists the type under it (Provided).
 	Owner string
+	// Kind marks a block the core treats apart (module.BlockSchema.Kind): module.BlockKindGlobal for the reference to
+	// a global block, which no theme's supports leave out. Empty: an ordinary block.
+	Kind string
 	// Prepare turns the block's data into what its template sees (.Data), with the request's context (ViewOptions.Ctx:
 	// module.RequestFrom, rendercache.NoStore, module.Text) and the count of the render (Seq, FirstOnPage); nil = the
 	// data as stored. An error fails the page. A theme block's comes from the theme (ThemeRegistrar.PrepareBlock).
@@ -104,7 +112,7 @@ func New() *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "blocks", Version: "0.2.12", Description: "Blocks for page content"}
+	return module.Info{Name: "blocks", Version: "0.2.13", Description: "Blocks for page content"}
 }
 
 // Register implements module.Module.

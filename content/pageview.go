@@ -87,7 +87,8 @@ func (m *Module) Hosts(ctx context.Context, s site.Site) []string {
 
 // ViewOptions are the options the blocks of page e on site s are built with (blocks.Module.Views): its hosts, links
 // to documents resolved in its language (a target not live there links to its default-language page), media
-// resolved for the request, listings filled (List), the request's context, theme and site.
+// resolved for the request, listings filled (List), global blocks read through SetGlobals' source, the request's
+// context, theme and site.
 func (m *Module) ViewOptions(ctx context.Context, s site.Site, e Entry, preview bool, rd Reads) blocks.ViewOptions {
 	rd = rd.or(m)
 	resolve := func(ref blocks.DocRef) (string, bool) {
@@ -96,8 +97,15 @@ func (m *Module) ViewOptions(ctx context.Context, s site.Site, e Entry, preview 
 		}
 		return rd.URLOf(ctx, s.ID, ref.Type, ref.Doc, s.DefaultLocale)
 	}
-	return blocks.ViewOptions{Hosts: m.Hosts(ctx, s), Preview: preview, Resolve: resolve, Locale: e.Locale,
+	o := blocks.ViewOptions{Hosts: m.Hosts(ctx, s), Preview: preview, Resolve: resolve, Locale: e.Locale,
 		Media: m.MediaOf(ctx, s.ID), List: m.List(ctx, s, e, rd), Ctx: ctx, Theme: s.Theme, SiteID: s.ID}
+	m.mu.RLock()
+	globals := m.globals
+	m.mu.RUnlock()
+	if globals != nil {
+		o.Global = func(doc string) []blocks.Block { return globals(ctx, s, e.Locale, doc) }
+	}
+	return o
 }
 
 // List gives the listing blocks of page e (ViewOptions.List) the live entries of a type with an address (in the type's

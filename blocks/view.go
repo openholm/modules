@@ -81,6 +81,11 @@ type ViewOptions struct {
 	Theme string
 	// SiteID is the request site: a deprecated block name met is logged once per site.
 	SiteID int64
+	// Global gives the blocks a global block shows (a GlobalType block's data.doc): its live blocks in the page's
+	// language. They take the reference's place with the reference's id (a preview click selects the reference), the
+	// reference's anchor on the first one that has none, and no field marks; a reference among them renders nothing.
+	// Nil, or nil blocks: the reference renders nothing.
+	Global func(doc string) []Block
 }
 
 // ListItem is one entry a listing block shows.
@@ -118,55 +123,21 @@ func (m *Module) Views(bs []Block, o ViewOptions) ([]View, error) {
 	out := make([]View, 0, len(bs))
 	var refs []*module.MediaRef // the pictures, in block order, for the LCP mark
 	for i, b := range bs {
-		var def Def
-		if m != nil {
-			var notes []string
-			b, notes = m.rename(b)
-			m.logDeprecated(o.SiteID, notes)
-			if from := m.otherTheme(o.Theme, b.Type); from != "" {
-				m.warnUnavailable(o.Theme, b.Type, from)
-				continue
-			}
-			if m.Unsupported(o.Theme, b) {
-				m.warnUnsupported(o.Theme, b.Type)
-				continue
-			}
-			def = m.defs[b.Type]
-		}
-		v := View{ID: b.ID, Type: b.Type, Anchor: b.Anchor, Data: map[string]any{}, Preview: o.Preview}
-		if len(b.Data) > 0 {
-			if err := json.Unmarshal(b.Data, &v.Data); err != nil {
-				return nil, fmt.Errorf("block %d (%s): decode data: %w", i, b.Type, err)
-			}
-			if v.Data == nil {
-				v.Data = map[string]any{}
-			}
-			annotate(v.Data, own, o)
-			if m != nil {
-				refs = append(refs, m.resolveMedia(b, v.Data, o)...)
-			}
-		}
-		if m != nil && b.Type == listingType && m.defs[listingType].Schema != nil {
-			refs = append(refs, listing(v.Data, o)...)
-		}
-		if o.Preview {
-			module.MarkFields(v.Data)
-		}
-		if def.Prepare != nil {
-			data, err := def.Prepare(ctx, v.Data)
+		if b.Type == GlobalType {
+			inner, pics, err := m.globalViews(ctx, i, b, o, own)
 			if err != nil {
-				return nil, fmt.Errorf("block %d (%s): prepare: %w", i, b.Type, err)
+				return nil, err
 			}
-			if data == nil {
-				data = map[string]any{}
-			}
-			if o.Preview {
-				module.MarkRoot(data) // it may be a new map
-			}
-			v.Data = data
-			refs = append(refs, takePictures(ctx)...)
+			out, refs = append(out, inner...), append(refs, pics...)
+			continue
 		}
-		out = append(out, v)
+		v, pics, ok, err := m.view(ctx, i, b, o, own, false)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			out, refs = append(out, v), append(refs, pics...)
+		}
 	}
 	if o.LCP {
 		for _, r := range refs {
@@ -178,6 +149,96 @@ func (m *Module) Views(bs []Block, o ViewOptions) ([]View, error) {
 		}
 	}
 	return out, nil
+}
+
+// view builds the view of block b, the i-th of the entry, with its pictures in order; ok is false for a block left out
+// (another theme's, one the theme does not render). inner marks a block of a global block: no field marks.
+func (m *Module) view(ctx context.Context, i int, b Block, o ViewOptions, own map[string]bool, inner bool) (View, []*module.MediaRef, bool, error) {
+	var def Def
+	if m != nil {
+		var notes []string
+		b, notes = m.rename(b)
+		m.logDeprecated(o.SiteID, notes)
+		if from := m.otherTheme(o.Theme, b.Type); from != "" {
+			m.warnUnavailable(o.Theme, b.Type, from)
+			return View{}, nil, false, nil
+		}
+		if m.Unsupported(o.Theme, b) {
+			m.warnUnsupported(o.Theme, b.Type)
+			return View{}, nil, false, nil
+		}
+		def = m.defs[b.Type]
+	}
+	marks := o.Preview && !inner
+	var refs []*module.MediaRef
+	v := View{ID: b.ID, Type: b.Type, Anchor: b.Anchor, Data: map[string]any{}, Preview: o.Preview}
+	if len(b.Data) > 0 {
+		if err := json.Unmarshal(b.Data, &v.Data); err != nil {
+			return View{}, nil, false, fmt.Errorf("block %d (%s): decode data: %w", i, b.Type, err)
+		}
+		if v.Data == nil {
+			v.Data = map[string]any{}
+		}
+		annotate(v.Data, own, o)
+		if m != nil {
+			refs = append(refs, m.resolveMedia(b, v.Data, o)...)
+		}
+	}
+	if m != nil && b.Type == listingType && m.defs[listingType].Schema != nil {
+		refs = append(refs, listing(v.Data, o)...)
+	}
+	if marks {
+		module.MarkFields(v.Data)
+	}
+	if def.Prepare != nil {
+		data, err := def.Prepare(ctx, v.Data)
+		if err != nil {
+			return View{}, nil, false, fmt.Errorf("block %d (%s): prepare: %w", i, b.Type, err)
+		}
+		if data == nil {
+			data = map[string]any{}
+		}
+		if marks {
+			module.MarkRoot(data) // it may be a new map
+		}
+		v.Data = data
+		refs = append(refs, takePictures(ctx)...)
+	}
+	return v, refs, true, nil
+}
+
+// globalViews builds the views of the blocks reference b (the i-th of the entry) places: those o.Global gives for its
+// document, each with b's id, b's anchor on the first that has none of its own, no field marks; a reference among them
+// renders nothing. Data without a document id renders nothing.
+func (m *Module) globalViews(ctx context.Context, i int, b Block, o ViewOptions, own map[string]bool) ([]View, []*module.MediaRef, error) {
+	var data struct {
+		Doc string `json:"doc"`
+	}
+	if o.Global == nil || json.Unmarshal(b.Data, &data) != nil || data.Doc == "" {
+		return nil, nil, nil
+	}
+	var (
+		out  []View
+		refs []*module.MediaRef
+	)
+	for _, ib := range o.Global(data.Doc) {
+		if ib.Type == GlobalType {
+			continue
+		}
+		v, pics, ok, err := m.view(ctx, i, ib, o, own, true)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !ok {
+			continue
+		}
+		v.ID = b.ID
+		if len(out) == 0 && v.Anchor == "" {
+			v.Anchor = b.Anchor
+		}
+		out, refs = append(out, v), append(refs, pics...)
+	}
+	return out, refs, nil
 }
 
 // resolveMedia replaces every value at a media field of block b in data (found by the schema of its type), valid or
