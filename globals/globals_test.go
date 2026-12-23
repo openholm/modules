@@ -198,6 +198,13 @@ func TestListForPageEditors(t *testing.T) {
 	if items := decode[[]struct{ Title string }](t, author("GET", g, nil), http.StatusOK); len(items) != 1 || items[0].Title != "Offer" {
 		t.Errorf("author list = %+v", items)
 	}
+	// The pages module off on the site: its edit permission opens nothing.
+	if err := e.app.SetModule(context.Background(), e.site.ID, "pages", false, 0); err != nil {
+		t.Fatal(err)
+	}
+	if rec := author("GET", g, nil); rec.Code != http.StatusForbidden {
+		t.Errorf("author list with pages off = %d %s, want 403", rec.Code, rec.Body)
+	}
 	role, err := auth.NewStore(e.db).CreateRole(context.Background(), "Clerk", []string{"users.manage"})
 	if err != nil {
 		t.Fatal(err)
