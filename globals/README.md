@@ -17,7 +17,8 @@ hold a reference (the save is refused).
 
 `globals_uses` records which entry rows show which global block, from their drafts and live copies, kept from the
 content events like the core's media index; `openholm globals reindex [--host H]` rebuilds it. A global block that
-entries outside the trash show cannot go to the trash (409 `in_use` with the entries); unpublishing it is allowed.
+entries outside the trash show cannot go to the trash (409 `in_use` with the entries) in its default language or as
+a whole; another language can (its pages then show the default language's blocks); unpublishing it is allowed.
 
 Admin operations (module `globals`, off on a site: 404):
 
@@ -25,4 +26,6 @@ Admin operations (module `globals`, off on a site: 404):
 - `GET /modules/globals/{site}/blocks/{doc}/uses`: the entries that show one.
 - `POST /modules/globals/{site}/blocks` `{title, blocks}`: a new global block in the default language, published.
 
-Permissions: `globals.create`, `globals.edit`, `globals.publish`, `globals.delete` (editors by default).
+Permissions: `globals.create`, `globals.edit`, `globals.publish`, `globals.delete` (editors by default). The list and
+the uses are open to anyone who edits a type with blocks too (an author sees and places global blocks); saving one
+needs `globals.create` and `globals.publish`.

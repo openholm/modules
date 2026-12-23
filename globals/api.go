@@ -66,7 +66,8 @@ type createOut struct {
 }
 
 // registerAPI adds the operations of the editor's insert menu, reference cards and "Save as global block". Any member
-// of the site and any token may call them; each checks the global blocks' permissions.
+// of the site and any token may call them: reading needs globals.edit or the right to edit some type with blocks,
+// saving globals.create and globals.publish.
 func (m *Module) registerAPI(api huma.API) {
 	access := adminapi.Access{SiteMember: true, Token: adminapi.TokenAllowed}
 	tags := []string{"globals"}
@@ -99,7 +100,7 @@ func (m *Module) listOp(ctx context.Context, in *listIn) (*listOut, error) {
 		return nil, adminapi.Error(http.StatusUnprocessableEntity, "invalid_locale", "not a language of the site",
 			module.FieldError{Pointer: "/locale", Message: "not a language of the site"})
 	}
-	if err := need(ctx, permEdit); err != nil {
+	if err := mayRead(ctx); err != nil {
 		return nil, err
 	}
 	rows, err := m.db.QueryContext(ctx,
@@ -153,7 +154,7 @@ func (m *Module) listOp(ctx context.Context, in *listIn) (*listOut, error) {
 
 func (m *Module) usesOp(ctx context.Context, in *usesIn) (*usesOut, error) {
 	s, _ := adminapi.SiteFrom(ctx)
-	if err := need(ctx, permEdit); err != nil {
+	if err := mayRead(ctx); err != nil {
 		return nil, err
 	}
 	us, err := m.Uses(ctx, s.ID, in.Doc)
@@ -247,6 +248,22 @@ func saveErr(ctx context.Context, what string, err error) error {
 		return adminapi.Error(http.StatusUnprocessableEntity, "invalid_entry", "the global block is not valid", ve.Errors...)
 	}
 	return adminapi.Internal(ctx, what, err)
+}
+
+// mayRead refuses the call (403 forbidden) unless the caller edits global blocks or the entries of some type with
+// blocks: a page editor sees the global blocks to place them and to read the cards of those placed.
+func mayRead(ctx context.Context) error {
+	ok, err := adminapi.Can(ctx, permEdit)
+	if err == nil && !ok {
+		ok, err = adminapi.CanEditBlocks(ctx)
+	}
+	if err != nil {
+		return adminapi.Internal(ctx, "check permission", err)
+	}
+	if !ok {
+		return adminapi.Error(http.StatusForbidden, "forbidden", "not allowed")
+	}
+	return nil
 }
 
 // need refuses the call (403 forbidden) unless the caller holds perm on the site.

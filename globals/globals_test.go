@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"openholm.com/core/auth"
 	"openholm.com/core/module"
 	"openholm.com/modules/globals"
 )
@@ -166,6 +167,44 @@ func TestTrashRefusedInUse(t *testing.T) {
 	decode[struct{}](t, e.api("DELETE", e.coll("pages.page")+"/"+p.ID+"?version="+p.Version, nil), http.StatusOK)
 	if rec := e.api("DELETE", e.coll(globals.TypeName)+"/"+g.ID+"?version="+g.Version, nil); rec.Code != http.StatusOK {
 		t.Errorf("trash after the page went = %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Another language of a used global block can go to the trash: its pages show the default language's. The default
+// language's row cannot while pages show it.
+func TestTrashOtherLanguageOfUsed(t *testing.T) {
+	e := newEnv(t)
+	g := e.publish(t, globals.TypeName, e.create(t, globals.TypeName, "", "offer", "Offer", list(para("EN-OFFER"))))
+	uk := e.publish(t, globals.TypeName, e.translate(t, globals.TypeName, g, "uk", "offer", "Пропозиція", list(para("UK-OFFER"))))
+	e.publish(t, "pages.page", e.translate(t, "pages.page", e.publish(t, "pages.page", e.create(t, "pages.page", "", "about", "About", list(ref(g.DocID)))), "uk", "pro", "Про", list(ref(g.DocID))))
+	if rec := e.api("DELETE", e.coll(globals.TypeName)+"/"+uk.ID+"?version="+uk.Version, nil); rec.Code != http.StatusOK {
+		t.Fatalf("trash of the uk row = %d %s, want 200", rec.Code, rec.Body)
+	}
+	if got := e.page(t, "/uk/pro"); !strings.Contains(got, "EN-OFFER") {
+		t.Errorf("uk page after its row went = %s, want the default language's blocks", got)
+	}
+	if rec := e.api("DELETE", e.coll(globals.TypeName)+"/"+g.ID+"?version="+g.Version, nil); rec.Code != http.StatusConflict {
+		t.Errorf("trash of the en row = %d %s, want 409", rec.Code, rec.Body)
+	}
+}
+
+// Anyone who edits a type with blocks reads the global blocks (to see and place them); a member who edits no content
+// does not. Saving one still needs globals.create and globals.publish.
+func TestListForPageEditors(t *testing.T) {
+	e := newEnv(t)
+	e.publish(t, globals.TypeName, e.create(t, globals.TypeName, "", "offer", "Offer", list(para("x"))))
+	g := fmt.Sprintf("/modules/globals/%d/blocks", e.site.ID)
+	author := e.userAs(t, "author@example.test", "author")
+	if items := decode[[]struct{ Title string }](t, author("GET", g, nil), http.StatusOK); len(items) != 1 || items[0].Title != "Offer" {
+		t.Errorf("author list = %+v", items)
+	}
+	role, err := auth.NewStore(e.db).CreateRole(context.Background(), "Clerk", []string{"users.manage"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clerk := e.userAs(t, "clerk@example.test", role.Key)
+	if rec := clerk("GET", g, nil); rec.Code != http.StatusForbidden {
+		t.Errorf("clerk list = %d %s, want 403", rec.Code, rec.Body)
 	}
 }
 

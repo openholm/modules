@@ -31,12 +31,40 @@ func (g guarded) Update(ctx context.Context, id string, in module.SaveInput) (mo
 	return g.Collection.Update(ctx, id, in)
 }
 
-// Delete refuses to trash a language of a global block that entries outside the trash show.
+// Delete refuses to trash the default language's row (or the last row) of a global block that entries outside the
+// trash show; another language may go: its pages show the default language's blocks.
 func (g guarded) Delete(ctx context.Context, siteID int64, id, version string, by int64) (string, error) {
-	if err := g.inUse(ctx, siteID, id); err != nil {
+	other, err := g.otherLanguage(ctx, siteID, id)
+	if err != nil {
 		return "", err
 	}
+	if !other {
+		if err := g.inUse(ctx, siteID, id); err != nil {
+			return "", err
+		}
+	}
 	return g.Collection.Delete(ctx, siteID, id, version, by)
+}
+
+// otherLanguage reports whether entry id is a row of its global block outside the site's default language while other
+// rows remain; false for an entry that is not there (left to the collection's own answer).
+func (g guarded) otherLanguage(ctx context.Context, siteID int64, id string) (bool, error) {
+	e, err := g.Collection.Get(ctx, siteID, id)
+	if err != nil {
+		return false, nil
+	}
+	s, err := g.m.sites.ByID(ctx, siteID)
+	if err != nil {
+		return false, fmt.Errorf("globals: site: %w", err)
+	}
+	if e.Locale == s.DefaultLocale {
+		return false, nil
+	}
+	rows, err := g.m.docRows(ctx, siteID, e.DocID)
+	if err != nil {
+		return false, fmt.Errorf("globals: languages: %w", err)
+	}
+	return len(rows) > 1, nil
 }
 
 // DeleteDocument refuses to trash a global block that entries outside the trash show.

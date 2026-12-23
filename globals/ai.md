@@ -16,7 +16,7 @@ every page that needs it. Changing it once changes it everywhere after it is pub
 - Pages show the global block's published blocks in their own language, else in the site's default language; a new
   publish of the global block changes every page that shows it, with no page published again.
 - The admin shows on how many pages each global block is used, and which; a global block in use cannot go to the
-  trash.
+  trash (another language of it can: its pages then show the default language).
 - An AI assistant creates and edits global blocks like any entry (type `globals.block`) and places one on a page with a
   block `{"type": "global", "data": {"doc": "<document id>"}}`.
 - A `globals reindex` command rebuilds the record of which pages show which global block.
