@@ -5,13 +5,15 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"openholm.com/core/rendercache"
 )
 
 // llms answers /llms.txt (llmstxt.org): a Markdown index of the site for AI assistants. It holds the site name,
 // the tagline and the intro of the default language, then one section per type with SEO listing the entries the
 // sitemap lists in the default language, each with its other languages. It is a 404 while the site is hidden
-// from search engines or the setting seo.llms is off. The render cache keeps it untagged, so any change of the
-// site drops it.
+// from search engines or the setting seo.llms is off. The render cache keeps it tagged with every type it lists,
+// so a publication of any of them drops it, as does any change of settings.
 func (m *Module) llms(w http.ResponseWriter, r *http.Request) {
 	s, ok := m.siteOf(w, r)
 	if !ok {
@@ -33,6 +35,9 @@ func (m *Module) llms(w http.ResponseWriter, r *http.Request) {
 		b.WriteString("\n" + strings.TrimSpace(intro) + "\n")
 	}
 	for _, t := range m.content.SEOTypes() {
+		// Tagged with each type it lists: a SitemapPath hook may tag the render (blog authors read the posts),
+		// and a tagged answer is dropped only by its tags.
+		rendercache.Tag(ctx, "type:"+t.Name)
 		live, err := m.content.Live(ctx, s.ID, t.Name)
 		if err != nil {
 			slog.ErrorContext(ctx, "seo: llms.txt", "type", t.Name, "err", err)

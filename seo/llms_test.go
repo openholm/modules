@@ -1,8 +1,14 @@
 package seo_test
 
 import (
+	"context"
+	"encoding/json"
 	"strings"
 	"testing"
+
+	"openholm.com/core/rendercache"
+	"openholm.com/modules/content"
+	"openholm.com/modules/seo"
 )
 
 // llmsOK reads /llms.txt and fails unless it answers 200 as Markdown.
@@ -102,4 +108,32 @@ func TestLLMSPrefixed(t *testing.T) {
 	if strings.Count(got, "\n## ") != 1 {
 		t.Errorf("want one section:\n%s", got)
 	}
+}
+
+// A SitemapPath hook that tags the render (blog authors read the posts) does not keep llms.txt or the sitemap
+// from a page published after them.
+func TestListsFreshWithTaggingHook(t *testing.T) {
+	e := newEnv(t, "head")
+	e.setting(t, "seo", `{"visible":true}`)
+	hook := func(ctx context.Context, _ int64, en content.Entry) (string, bool) {
+		rendercache.Tag(ctx, "type:seotest.other")
+		return "/doc/" + en.Slug, true
+	}
+	if err := e.c.DefineType(content.TypeDef{
+		Name: "seotest.doc", TitleField: "title", SEO: true,
+		Fields: []byte(`{"type":"object","additionalProperties":false,"required":["title"],"properties":{"title":{"type":"string"},` + seo.FieldsProperty + `}}`),
+		Path:   func(slug string) string { return "/doc/" + slug }, SitemapPath: hook,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.c.Put(context.Background(), content.PutInput{
+		SiteID: e.site.ID, Type: "seotest.doc", Locale: "en", Slug: "a", Status: "published", Fields: json.RawMessage(`{"title":"Doc"}`),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	wantIn(t, llmsOK(t, e), "[Doc]")
+	wantIn(t, body(t, e.get("/sitemap.xml")), "/doc/a")
+	e.page(t, "en", "fresh", `{"title":"Fresh"}`)
+	wantIn(t, llmsOK(t, e), "[Fresh](http://p.localhost/fresh)")
+	wantIn(t, body(t, e.get("/sitemap.xml")), "http://p.localhost/fresh")
 }

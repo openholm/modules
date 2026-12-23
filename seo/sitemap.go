@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"openholm.com/core/rendercache"
 	"openholm.com/core/site"
 	"openholm.com/modules/content"
 )
@@ -59,6 +60,8 @@ func (m *Module) sitemap(w http.ResponseWriter, r *http.Request) {
 	}
 	set := urlset{NS: "http://www.sitemaps.org/schemas/sitemap/0.9", XHTML: "http://www.w3.org/1999/xhtml"}
 	for _, t := range m.content.SEOTypes() {
+		// Tagged with each type it lists, as llms.txt: a SitemapPath hook may tag the render.
+		rendercache.Tag(r.Context(), "type:"+t.Name)
 		live, err := m.content.Live(r.Context(), s.ID, t.Name)
 		if err != nil {
 			slog.ErrorContext(r.Context(), "seo: sitemap", "type", t.Name, "err", err)
