@@ -45,7 +45,7 @@ func TestGlobalExpands(t *testing.T) {
 	for _, v := range vs {
 		got = append(got, v.ID+":"+v.Type)
 	}
-	want := "[p00001:paragraph r00001:heading r00001:paragraph p00002:paragraph]"
+	want := "[p00001:paragraph r00001-gh0001:heading r00001-gp0001:paragraph p00002:paragraph]"
 	if s := jsonish(got); s != want {
 		t.Errorf("views = %s, want %s", s, want)
 	}
@@ -55,8 +55,19 @@ func TestGlobalTwiceOnOnePage(t *testing.T) {
 	m := globalModule(t)
 	by := map[string][]Block{"g": {para("gp0001", "in")}}
 	vs, err := m.Views([]Block{ref("r00001", "", "g"), ref("r00002", "", "g")}, ViewOptions{Global: globals(by)})
-	if err != nil || len(vs) != 2 || vs[0].ID != "r00001" || vs[1].ID != "r00002" {
+	if err != nil || len(vs) != 2 || vs[0].ID != "r00001-gp0001" || vs[1].ID != "r00002-gp0001" {
 		t.Fatalf("views = %+v (%v), want one per reference with its own id", vs, err)
+	}
+}
+
+// Ids stay unique on the page: two blocks of one type inside a global block (templates build DOM ids from .ID), and
+// a block stored without an id gets its place.
+func TestGlobalInnerIDsUnique(t *testing.T) {
+	m := globalModule(t)
+	by := map[string][]Block{"g": {para("gp0001", "a"), para("gp0002", "b"), {Type: "paragraph", Data: json.RawMessage(`{"spans":[]}`)}}}
+	vs, err := m.Views([]Block{ref("r00001", "", "g")}, ViewOptions{Global: globals(by)})
+	if err != nil || len(vs) != 3 || vs[0].ID != "r00001-gp0001" || vs[1].ID != "r00001-gp0002" || vs[2].ID != "r00001-2" {
+		t.Fatalf("views = %+v (%v), want r00001-gp0001, r00001-gp0002, r00001-2", vs, err)
 	}
 }
 
@@ -78,7 +89,7 @@ func TestGlobalNested(t *testing.T) {
 	m := globalModule(t)
 	by := map[string][]Block{"g": {ref("gr0001", "", "h"), para("gp0001", "in")}, "h": {para("hp0001", "deep")}}
 	vs, err := m.Views([]Block{ref("r00001", "", "g")}, ViewOptions{Global: globals(by)})
-	if err != nil || len(vs) != 1 || vs[0].Type != "paragraph" || vs[0].ID != "r00001" {
+	if err != nil || len(vs) != 1 || vs[0].Type != "paragraph" || vs[0].ID != "r00001-gp0001" {
 		t.Errorf("views = %+v (%v), want the nested reference left out", vs, err)
 	}
 }
@@ -132,7 +143,7 @@ func TestGlobalPreviewNoMarks(t *testing.T) {
 	if err != nil || len(vs) != 2 {
 		t.Fatalf("views = %+v (%v)", vs, err)
 	}
-	if !vs[1].Preview || vs[1].ID != "r00001" {
+	if !vs[1].Preview || vs[1].ID != "r00001-gh0001" {
 		t.Errorf("inner = %+v, want a preview view with the reference's id", vs[1])
 	}
 	if _, ok := vs[1].Data["action"].(map[string]any)["openholm:path"]; ok {

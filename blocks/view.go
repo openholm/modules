@@ -1,6 +1,7 @@
 package blocks
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -82,8 +83,9 @@ type ViewOptions struct {
 	// SiteID is the request site: a deprecated block name met is logged once per site.
 	SiteID int64
 	// Global gives the blocks a global block shows (a GlobalType block's data.doc): its live blocks in the page's
-	// language. They take the reference's place with the reference's id (a preview click selects the reference), the
-	// reference's anchor on the first one that has none, and no field marks; a reference among them renders nothing.
+	// language. They take the reference's place with the ids "<reference id>-<block id>" (unique on the page; the
+	// editor maps a preview click to the reference), the reference's anchor on the first one that has none, and no
+	// field marks; a reference among them renders nothing.
 	// Nil, or nil blocks: the reference renders nothing.
 	Global func(doc string) []Block
 }
@@ -208,7 +210,7 @@ func (m *Module) view(ctx context.Context, i int, b Block, o ViewOptions, own ma
 }
 
 // globalViews builds the views of the blocks reference b (the i-th of the entry) places: those o.Global gives for its
-// document, each with b's id, b's anchor on the first that has none of its own, no field marks; a reference among them
+// document, each with the id "<b's id>-<its own id, or its place>", b's anchor on the first that has none of its own, no field marks; a reference among them
 // renders nothing. Data without a document id renders nothing.
 func (m *Module) globalViews(ctx context.Context, i int, b Block, o ViewOptions, own map[string]bool) ([]View, []*module.MediaRef, error) {
 	var data struct {
@@ -221,7 +223,7 @@ func (m *Module) globalViews(ctx context.Context, i int, b Block, o ViewOptions,
 		out  []View
 		refs []*module.MediaRef
 	)
-	for _, ib := range o.Global(data.Doc) {
+	for n, ib := range o.Global(data.Doc) {
 		if ib.Type == GlobalType {
 			continue
 		}
@@ -232,7 +234,9 @@ func (m *Module) globalViews(ctx context.Context, i int, b Block, o ViewOptions,
 		if !ok {
 			continue
 		}
-		v.ID = b.ID
+		// Unique on the page (templates build DOM ids from it), and the reference's id before the dash: the editor maps
+		// a preview click on it to the reference (stored block ids have no dash).
+		v.ID = b.ID + "-" + cmp.Or(ib.ID, strconv.Itoa(n))
 		if len(out) == 0 && v.Anchor == "" {
 			v.Anchor = b.Anchor
 		}
