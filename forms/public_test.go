@@ -710,3 +710,27 @@ func TestDeletedFormBlock(t *testing.T) {
 		t.Errorf("POST to a deleted form = %d", rec.Code)
 	}
 }
+
+// A form a page shows through a live global block (module globals) takes the page's posts like one of its own.
+func TestSubmitThroughGlobal(t *testing.T) {
+	e := newPubEnv(t)
+	ctx := context.Background()
+	holds := fmt.Sprintf(`[{"id":"g1","type":"form","data":{"form":%d}}]`, e.form.ID)
+	page := `[{"id":"r1","type":"global","data":{"doc":"gstrip"}}]`
+	for _, row := range []struct{ id, typ, slug, blocks string }{{"gstrip", "globals.block", "strip", holds}, {"pstrip", "pages.page", "strip-page", page}} {
+		if _, err := e.db.ExecContext(ctx,
+			`INSERT INTO content_entries (id, site_id, type, locale, slug, status, fields, blocks, created_at, updated_at, doc_id,
+			   published_slug, published_fields, published_blocks)
+			 VALUES (?, ?, ?, 'en', ?, 'published', '{"title":"T"}', ?, '2026-11-23T10:00:00Z', '2026-11-23T10:00:00Z', ?, ?, '{"title":"T"}', ?)`,
+			row.id, e.site.ID, row.typ, row.slug, row.blocks, row.id, row.slug, row.blocks); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec := e.post(e.form.ID, e.valid("/strip-page"), "192.0.2.1")
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("POST = %d: %s", rec.Code, rec.Body)
+	}
+	if rows := e.rows(t); len(rows) != 1 || rows[0].Page != "/strip-page" {
+		t.Fatalf("rows = %+v", rows)
+	}
+}

@@ -55,7 +55,7 @@ func New(c *content.Module) *Module { return &Module{content: c, now: time.Now} 
 // and a minor bump is breaking.
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: "forms", Version: "0.1.9", Description: "Forms, the Inbox and notifications",
+		Name: "forms", Version: "0.1.10", Description: "Forms, the Inbox and notifications",
 		Requires: map[string]string{"blocks": ">=0.2.3", "content": ">=0.2.7"},
 	}
 }

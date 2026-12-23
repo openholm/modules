@@ -266,19 +266,34 @@ func (s *Store) LockedKeys(ctx context.Context, siteID, id int64) ([]string, err
 }
 
 // UsedOn lists the published pages that show form formID, or any form when formID is 0, by form id: in a form block or
-// in an intro block of the sections module (both keep the id in data.form; BlockView). One query: a page counts for
+// in an intro block of the sections module (both keep the id in data.form; BlockView), on the page itself or inside a
+// live global block the page shows (module globals: a "global" block naming a globals.block document). One query: a page counts for
 // every language it is published in; a page in the trash does not.
 func (s *Store) UsedOn(ctx context.Context, siteID, formID int64) (map[int64][]PageRef, error) {
 	d := db.DialectOf(s.db)
 	formRef := db.JSONPath(d, "b.value", "data", "form") // NULL when data is not an object
 	// One comma list: a JOIN ... ON could not see e past the table function in Postgres.
+	title := `COALESCE(` + db.JSONField(d, "e.published_fields", "title") + `, '')`
+	live := `e.site_id = ? AND e.status = 'published' AND e.published_slug IS NOT NULL AND e.trashed_at IS NULL`
+	// The second part: a page that shows the form through a global block (module globals): a "global" block of the page
+	// names a live global block, outside the trash, that holds the form.
+	innerRef := db.JSONPath(d, "gb.value", "data", "form")
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT f.id, e.id, e.type, e.locale, e.published_slug, COALESCE(`+db.JSONField(d, "e.published_fields", "title")+`, '')
-		 FROM content_entries e, `+db.JSONArrayElements(d, "e.published_blocks")+` b, forms_forms f
-		 WHERE f.site_id = e.site_id AND CAST(`+formRef+` AS TEXT) = CAST(f.id AS TEXT)
-		   AND e.site_id = ? AND e.status = 'published' AND e.published_slug IS NOT NULL AND e.trashed_at IS NULL
-		   AND `+db.JSONField(d, "b.value", "type")+` IN ('form', 'intro') AND (? = 0 OR f.id = ?)
-		 ORDER BY f.id, e.type, e.locale, e.published_slug`, siteID, formID, formID)
+		`SELECT DISTINCT * FROM (
+		   SELECT f.id AS form_id, e.id AS entry_id, e.type AS type, e.locale AS locale, e.published_slug AS slug, `+title+` AS title
+		   FROM content_entries e, `+db.JSONArrayElements(d, "e.published_blocks")+` b, forms_forms f
+		   WHERE f.site_id = e.site_id AND CAST(`+formRef+` AS TEXT) = CAST(f.id AS TEXT) AND `+live+`
+		     AND `+db.JSONField(d, "b.value", "type")+` IN ('form', 'intro') AND (? = 0 OR f.id = ?)
+		   UNION
+		   SELECT f.id, e.id, e.type, e.locale, e.published_slug, `+title+`
+		   FROM content_entries e, `+db.JSONArrayElements(d, "e.published_blocks")+` b, content_entries g,
+		        `+db.JSONArrayElements(d, "g.published_blocks")+` gb, forms_forms f
+		   WHERE `+live+` AND `+db.JSONField(d, "b.value", "type")+` = 'global'
+		     AND g.site_id = e.site_id AND g.type = 'globals.block' AND g.status = 'published' AND g.trashed_at IS NULL
+		     AND g.doc_id = `+db.JSONPath(d, "b.value", "data", "doc")+`
+		     AND f.site_id = e.site_id AND CAST(`+innerRef+` AS TEXT) = CAST(f.id AS TEXT)
+		     AND `+db.JSONField(d, "gb.value", "type")+` IN ('form', 'intro') AND (? = 0 OR f.id = ?)
+		 ) u ORDER BY form_id, type, locale, slug`, siteID, formID, formID, siteID, formID, formID)
 	if err != nil {
 		return nil, fmt.Errorf("forms: used on: %w", err)
 	}
