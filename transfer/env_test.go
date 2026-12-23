@@ -25,6 +25,7 @@ import (
 	"openholm.com/core/themekit"
 	"openholm.com/modules/blocks"
 	"openholm.com/modules/content"
+	"openholm.com/modules/globals"
 	"openholm.com/modules/seo"
 	"openholm.com/modules/taxonomy"
 	"openholm.com/modules/transfer"
@@ -206,7 +207,7 @@ func newEnv(t *testing.T, withTax bool) env {
 	rec := &recorder{db: &db}
 	dir := t.TempDir()
 	cfg := config.Config{Addr: "127.0.0.1:0", DataDir: dir, AdminHost: "admin.localhost"}
-	parts := []module.Module{b, c, s, tax, tr, testModule{c: c, tax: tax}, rec,
+	parts := []module.Module{b, c, s, tax, globals.New(c), tr, testModule{c: c, tax: tax}, rec,
 		themekit.Dir(filepath.Join("testdata", "themes", "plain"))}
 	a, err := app.New(ctx, cfg, parts...)
 	if err != nil {

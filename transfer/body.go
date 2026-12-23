@@ -71,7 +71,40 @@ func (imp *importer) nativeBlocks(st *state) (json.RawMessage, []Problem) {
 			probs = append(probs, *p)
 		}
 	})
+	for _, b := range v.([]any) {
+		if p := imp.globalRef(st, b); p != nil {
+			probs = append(probs, *p)
+		}
+	}
 	return marshal(v), probs
+}
+
+// globalRef makes the reference of block b to a global block ({"type": "global", "data": {"doc": key}}) name the
+// document of the key it holds, as docref does for a link: a key of the bundle not written yet is left to the link
+// pass. A key that stands for nothing stays as it is (the reference shows nothing) and is reported once.
+func (imp *importer) globalRef(st *state, b any) *Problem {
+	bm, _ := b.(map[string]any)
+	if typ, _ := bm["type"].(string); typ != blocks.GlobalType {
+		return nil
+	}
+	data, _ := bm["data"].(map[string]any)
+	key, _ := data["doc"].(string)
+	if key == "" {
+		return nil
+	}
+	t, known := imp.docs[key]
+	switch {
+	case known && t.doc != "":
+		data["doc"] = t.doc
+		return nil
+	case known && t.placeholder:
+		return nil
+	}
+	if _, inBundle := imp.byKey[key]; inBundle != imp.linking {
+		return nil
+	}
+	return &Problem{Key: st.it.Key, Line: st.it.Line, Code: CodeRefMissing,
+		Message: fmt.Sprintf("a global block %q: no entry with that key in the bundle or imported before; the reference shows nothing", short(key))}
 }
 
 // takeFile uploads the file of the bundle a {"src": "media/…"} object without an id names and gives the object its

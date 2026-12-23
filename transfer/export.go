@@ -17,6 +17,7 @@ import (
 	"openholm.com/core/media"
 	"openholm.com/core/module"
 	"openholm.com/core/site"
+	"openholm.com/modules/blocks"
 )
 
 // Export carries ordinary content between Openholm sites, not a faithful copy of a site: that is backup and restore.
@@ -341,6 +342,16 @@ func (ex *exporter) item(x exported) (exportItem, ItemReport, error) {
 		})
 		typ, _ := bm["type"].(string)
 		dm, _ := data.(map[string]any)
+		if typ == blocks.GlobalType && dm != nil {
+			// A global block's reference names its global block by key, as a document link does.
+			if doc, _ := dm["doc"].(string); doc != "" {
+				if rk, ok := ex.keyOf(doc, e.Locale); ok {
+					dm["doc"] = rk
+				} else {
+					problem(CodeRefMissing, fmt.Sprintf("%s: a global block %s, which is not exported", where, doc))
+				}
+			}
+		}
 		for _, f := range formFields(ex.blockSchemas[typ]) {
 			if id, ok := dm[f]; ok {
 				problem(CodeFormMissing, fmt.Sprintf("%s: the %s block names the form %v; forms are not in a bundle, so the site it goes to needs a form with that id", where, typ, id))

@@ -1,0 +1,8 @@
+{
+  "globals.singular": "Global block",
+  "globals.plural": "Global blocks",
+  "globals.new": "New global block",
+  "globals.empty": "No global blocks yet",
+  "globals.empty.body": "Save blocks of a page as a global block from the block menu, or create one here.",
+  "globals.field.title": "Name"
+}

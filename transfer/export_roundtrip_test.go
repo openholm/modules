@@ -555,3 +555,40 @@ func TestExportCancelled(t *testing.T) {
 		t.Errorf("files = %v, want none", names)
 	}
 }
+
+// A global block reference ({"type": "global", "data": {"doc": key}}) names its global block by key in a bundle: the
+// import makes it that entry's document, an export makes the document the key again; an unknown key is reported.
+func TestGlobalRefTravels(t *testing.T) {
+	e := newEnv(t, true)
+	lines := []string{
+		`{"key":"page","type":"` + postType + `","slug":"page","fields":{"title":"Page"},"blocks":[` +
+			`{"type":"global","data":{"doc":"strip"}},{"type":"global","data":{"doc":"nope"}}]}`,
+		`{"key":"strip","type":"` + postType + `","slug":"strip","fields":{"title":"Strip"}}`,
+	}
+	fsys := fstest.MapFS{
+		"bundle.json":   {Data: []byte(`{"format":"openholm-bundle","version":1}`)},
+		"entries.jsonl": {Data: []byte(strings.Join(lines, "\n") + "\n")},
+	}
+	rep := e.importBundle(t, readBundle(t, fsys), transfer.ImportOptions{})
+	if rep.Created != 2 {
+		t.Fatalf("report %+v", rep.Items)
+	}
+	if got := problemsOf(t, rep, "page"); !slices.Equal(got, []string{transfer.CodeRefMissing}) {
+		t.Errorf("problems of page = %+v", item(t, rep, "page").Problems)
+	}
+	stripDoc, _ := e.row(t, "strip")
+	blocks := string(e.entry(t, postType, "page").Blocks)
+	if want := `"data":{"doc":"` + stripDoc + `"}`; !strings.Contains(blocks, want) {
+		t.Errorf("blocks = %s, want %s", blocks, want)
+	}
+
+	_, b := e.export(t)
+	for _, it := range b.Items {
+		if !strings.Contains(string(it.Blocks), `"global"`) {
+			continue
+		}
+		if want := `"doc":"openholm:` + stripDoc + `:uk"`; !strings.Contains(string(it.Blocks), want) {
+			t.Errorf("exported blocks = %s, want %s", it.Blocks, want)
+		}
+	}
+}

@@ -93,6 +93,8 @@ A string or an array is accepted wherever a list of names or keys is expected; a
     `{"image": {"src": "media/x.jpg", "alt": "…"}}`; in a span link: `{"mediaref": {"src": "media/x.pdf"}}`).
   - A link to another entry is a span with `{"docref": {"type": "<type>", "doc": "<key>"}}`, where `doc` is the
     `key` of the target entry. The export's keys are `openholm:<doc_id>:<locale>`.
+  - A global block on the page (module `globals`) is `{"type": "global", "data": {"doc": "<key>"}}`, `doc` the key of the
+    global block's entry, as for a link.
   - The blocks schema checks them when the entry is saved; a block it refuses is an issue of the draft
     (`invalid_fields`), fixed in the admin before publishing.
   - Block types: `paragraph`, `heading` (`level` 2–4), `list` (`style` `bullet`|`number`, `start`, `items` of

@@ -1,0 +1,6 @@
+{{define "page"}}<!doctype html>
+<html><body>
+<h1>{{ .Data.Title }}</h1>
+{{ range .Data.Blocks }}<div data-id="{{ .ID }}">{{ include (printf "block/%s" .Type) . }}</div>{{ end }}
+</body></html>
+{{end}}

@@ -11,6 +11,7 @@ package per module:
 | `seo` | titles, descriptions, social pictures, sitemaps, redirects, structured data |
 | `forms` | forms on the pages, their inbox in the admin, mail and Telegram notifications |
 | `taxonomy` | categories and tags, translated, picked in the editor |
+| `globals` | global blocks: sets of blocks stored once per site that pages show |
 | `blog` | posts with authors, categories and tags, their lists, pages and feeds |
 | `portfolio` | projects: a list of the work and a case page for each |
 | `profile` | who stands behind a personal site, for search engines |
