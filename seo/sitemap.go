@@ -79,18 +79,18 @@ func (m *Module) sitemap(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("\n"))
 }
 
-// typeURLs lists the sitemap entries of live entries of type t: in the site's language order, then by
-// address; alternates end with x-default (the default language) when it is among them, as in the head.
-// The address is the type's SitemapPath (else its Path), for the entry and for its alternates alike.
-// Hidden languages, noindex entries (malformed fields included), entries whose canonical URL
-// names another address and entries without an address (SitemapPath not ok) are left out.
-func typeURLs(ctx context.Context, c *content.Module, s site.Site, t content.TypeDef, live []content.Entry) []sitemapURL {
-	type page struct {
-		e   content.Entry
-		url string
-	}
-	byDoc := map[string][]page{}
-	var order []page
+// listed is a live entry of a type with SEO at its absolute address, as the sitemap and llms.txt list it.
+type listed struct {
+	e   content.Entry
+	url string
+}
+
+// listedEntries are the live entries of type t that the sitemap and llms.txt list: in the site's language order,
+// then by address, and the same entries by document. The address is the type's SitemapPath (else its Path).
+// Hidden languages, noindex entries (malformed fields included), entries whose canonical URL names another
+// address and entries without an address (SitemapPath not ok) are left out.
+func listedEntries(ctx context.Context, c *content.Module, s site.Site, t content.TypeDef, live []content.Entry) (order []listed, byDoc map[string][]listed) {
+	byDoc = map[string][]listed{}
 	for _, l := range s.Locales {
 		if l.Hidden {
 			continue
@@ -106,7 +106,7 @@ func typeURLs(ctx context.Context, c *content.Module, s site.Site, t content.Typ
 			if !ok || path == "" {
 				continue
 			}
-			p := page{e: e, url: site.PublicURL(s, e.Locale, path, true)}
+			p := listed{e: e, url: site.PublicURL(s, e.Locale, path, true)}
 			if canonicalElsewhere(e.Fields, p.url) {
 				continue
 			}
@@ -114,6 +114,13 @@ func typeURLs(ctx context.Context, c *content.Module, s site.Site, t content.Typ
 			order = append(order, p)
 		}
 	}
+	return order, byDoc
+}
+
+// typeURLs lists the sitemap entries of live entries of type t (listedEntries); alternates end with x-default
+// (the default language) when it is among them, as in the head. The alternates carry the same addresses.
+func typeURLs(ctx context.Context, c *content.Module, s site.Site, t content.TypeDef, live []content.Entry) []sitemapURL {
+	order, byDoc := listedEntries(ctx, c, s, t, live)
 	out := make([]sitemapURL, 0, len(order))
 	for _, p := range order {
 		u := sitemapURL{Loc: p.url}

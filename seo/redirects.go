@@ -162,7 +162,7 @@ func unreachable(s site.Site, from string) string {
 		}
 		return ""
 	}
-	if reservedPath(from) || from == "/sitemap.xml" || from == "/robots.txt" {
+	if reservedPath(from) || from == "/sitemap.xml" || from == "/robots.txt" || from == "/llms.txt" {
 		return fmt.Sprintf("%s belongs to the site itself, so this redirect would never be used", from)
 	}
 	return ""

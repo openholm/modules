@@ -1,5 +1,5 @@
 // Package seo is the SEO module: the seo fields of content types, the seo/head templates,
-// sitemap.xml, robots.txt and the site's SEO settings.
+// sitemap.xml, robots.txt, llms.txt and the site's SEO settings.
 package seo
 
 import (
@@ -24,7 +24,7 @@ var templateFiles embed.FS
 // permSettings is the core permission of the site settings; the SEO defaults are one of its groups.
 const permSettings = "site.settings"
 
-// settingsSchema is the "seo" settings group: publisher, title pattern, visibility and the default social image.
+// settingsSchema is the "seo" settings group: publisher, title pattern, visibility, llms.txt and the default social image.
 var settingsSchema = `{
   "type": "object", "title": "SEO defaults",
   "description": "used when a page doesn't set its own",
@@ -41,6 +41,10 @@ var settingsSchema = `{
       "description": "How browser tabs and search results name a page. Example: “Каталог — Demo Studio”."},
     "visible": {"type": "boolean", "title": "Visible to search engines", "default": false,
       "description": "Off: robots.txt asks search engines to stay away and every page carries noindex."},
+    "llms": {"type": "boolean", "title": "Serve llms.txt for AI assistants", "default": true,
+      "description": "A Markdown list of the site's pages at /llms.txt for AI search and assistants. Only while the site is visible to search engines."},
+    "llmsIntro": {"type": "string", "title": "llms.txt intro", "default": "", "maxLength": 2000,
+      "description": "A few sentences on the site, in the default language, shown at the top of llms.txt. Markdown."},
     "defaultImage": ` + media.Field(media.FieldOpts{Types: []string{media.KindImage}, Title: "Default social image",
 	Label: "1200 × 630 · used when a page has no social image"}) + `
   }
@@ -60,7 +64,7 @@ func New(c *content.Module) *Module { return &Module{content: c} }
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "seo", Version: "0.1.12", Description: "Search engine tags, sitemap, robots and redirects", Requires: map[string]string{"content": ">=0.2.12"}}
+	return module.Info{Name: "seo", Version: "0.1.13", Description: "Search engine tags, sitemap, robots, llms.txt and redirects", Requires: map[string]string{"content": ">=0.2.13"}}
 }
 
 // Register implements module.Module.
@@ -87,5 +91,6 @@ func (m *Module) Register(r module.Registrar) error {
 	r.Templates(sub)
 	r.PublicRoute(http.MethodGet, "/sitemap.xml", m.sitemap)
 	r.PublicRoute(http.MethodGet, "/robots.txt", m.robots)
+	r.PublicRoute(http.MethodGet, "/llms.txt", m.llms)
 	return nil
 }

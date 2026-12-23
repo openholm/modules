@@ -22,6 +22,9 @@ shared, the other languages of the page, a sitemap and structured data. Old addr
   profile).
 - `/sitemap.xml` with every live page that search engines may index, its last publication and its other languages;
   `/robots.txt` that follows the visibility switch.
+- `/llms.txt` for AI search and assistants: the site name, tagline and an intro of its own, then the live pages search
+  engines may index in the default language, grouped by kind, each with its description and its other languages.
+  It follows the visibility switch and has a switch of its own.
 - A Redirects screen: permanent redirects from an old address to a page of the site or to an outside https address.
   Each is checked before saving (no redirect over a live page, no loops, no chains of two hops); the query string is
   passed on. An AI assistant can list, add and change redirects, not delete them. On a site where every language is
@@ -34,6 +37,8 @@ shared, the other languages of the page, a sitemap and structured data. Old addr
   only, no temporary redirects or "gone" answers; no import from a spreadsheet.
 - `robots.txt` is all or nothing: no rules per crawler or per section.
 - One sitemap file: no sitemap index and no image, video or news sitemaps.
+- `llms.txt` lists titles, addresses and descriptions in the default language only: no `llms-full.txt` with whole
+  pages, no Markdown copies of pages, no choice of which pages it lists.
 - Structured data covers the website, its pages and the publisher (its name, site address, social links and logo):
   no local business with address and opening hours, products, events, FAQ, reviews or ratings of its own.
 - Open Graph language tags only for English and Ukrainian; pages in other languages get none (the links between

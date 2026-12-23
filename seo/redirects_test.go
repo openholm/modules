@@ -268,7 +268,7 @@ func TestRedirectUnreachableFromRefused(t *testing.T) {
 	refused(t, api("POST", "/redirects", redirect("/en/old", "/")), "/from", "use /old")
 	refused(t, api("POST", "/redirects", redirect("/en", "/x")), "/from", "Addresses under /en/")
 	refused(t, api("POST", "/redirects", redirect("/de/alt", "/")), "/from", "hidden")
-	for _, from := range []string{"/sitemap.xml", "/robots.txt", "/_assets/x.css", "/admin", "/admin/x", "/uk/_x", "/uk/admin"} {
+	for _, from := range []string{"/sitemap.xml", "/robots.txt", "/llms.txt", "/_assets/x.css", "/admin", "/admin/x", "/uk/_x", "/uk/admin"} {
 		refused(t, api("POST", "/redirects", redirect(from, "/")), "/from", "belongs to the site itself")
 	}
 	// A shown language's address and paths that only look alike are fine.
