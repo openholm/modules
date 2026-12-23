@@ -238,3 +238,18 @@ func TestDefineType(t *testing.T) {
 		t.Error("duplicate type accepted")
 	}
 }
+
+// A type's label reaches the seo module through SEOTypes.
+func TestSEOTypesKeepLabel(t *testing.T) {
+	c := New(blocks.New())
+	if err := c.DefineType(TypeDef{
+		Name: "a.doc", Label: "Docs", SEO: true, Fields: []byte(`{"type":"object"}`),
+		Path: func(slug string) string { return "/" + slug },
+	}); err != nil {
+		t.Fatal(err)
+	}
+	ts := c.SEOTypes()
+	if len(ts) != 1 || ts[0].Label != "Docs" {
+		t.Fatalf("SEOTypes = %+v, want one type labelled Docs", ts)
+	}
+}

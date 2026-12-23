@@ -105,13 +105,13 @@ func (m *Module) Register(r module.Registrar) error {
 	// Types grouped by module: posts, categories, tags and authors share one group of the Content panel.
 	r.PanelGroup(module.PanelGroup{ID: "blog", Label: "Blog", Order: 15})
 	if err := m.content.DefineType(content.TypeDef{
-		Name: postType, Fields: []byte(postSchema), TitleField: "title", Path: m.postPath,
+		Name: postType, Label: postLabel, Fields: []byte(postSchema), TitleField: "title", Path: m.postPath,
 		DescriptionField: "summary", SEO: true, Sort: comparePosts,
 	}); err != nil {
 		return err
 	}
 	if err := m.content.DefineType(content.TypeDef{
-		Name: authorType, Fields: []byte(authorSchema), TitleField: "title",
+		Name: authorType, Label: authorLabel, Fields: []byte(authorSchema), TitleField: "title",
 		Path: m.authorPath, DescriptionField: "bio", SEO: true, SitemapPath: m.authorSitemapPath, Check: m.checkAuthor,
 	}); err != nil {
 		return err
@@ -137,7 +137,7 @@ func (m *Module) Register(r module.Registrar) error {
 		r.Permission(p)
 	}
 	r.Collection(module.CollectionDef{
-		Type: postType, Label: "Posts", Section: module.SectionContent, Order: 15, Group: "blog", Icon: "newspaper",
+		Type: postType, Label: postLabel, Section: module.SectionContent, Order: 15, Group: "blog", Icon: "newspaper",
 		TitleField: "title", DescriptionField: "summary",
 		Fields: json.RawMessage(postSchema), Blocks: m.content.BlockSchemas,
 		Perms: module.CollectionPerms{
@@ -179,7 +179,7 @@ func (m *Module) Register(r module.Registrar) error {
 		return err
 	}
 	r.Collection(module.CollectionDef{
-		Type: authorType, Label: "Authors", Section: module.SectionContent, Order: 18, Group: "blog", Icon: "user",
+		Type: authorType, Label: authorLabel, Section: module.SectionContent, Order: 18, Group: "blog", Icon: "user",
 		TitleField: "title", DescriptionField: "bio",
 		Fields: json.RawMessage(authorSchema),
 		Perms: module.CollectionPerms{

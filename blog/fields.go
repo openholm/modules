@@ -22,6 +22,12 @@ const (
 	catVocab   = "blog_categories"
 )
 
+// The names of the types for people: the admin collections and the seo module's llms.txt.
+const (
+	postLabel   = "Posts"
+	authorLabel = "Authors"
+)
+
 // shared marks the property schema fragment p as shared by every language of a document (content's
 // "x-openholm-shared": one value, owned by the default-language row). The fragment's own keys come out sorted, the
 // values inside them as written; it panics on a fragment that is not a JSON object (a bug of this package).

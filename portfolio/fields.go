@@ -14,6 +14,9 @@ import (
 // typeName is the content type of a project.
 const typeName = "portfolio.project"
 
+// typeLabel names the type for people: the admin collection and the seo module's llms.txt.
+const typeLabel = "Projects"
+
 // Project statuses, in listing order.
 const (
 	statusReleased      = "released"

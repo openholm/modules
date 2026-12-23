@@ -29,6 +29,9 @@ var stringFiles embed.FS
 
 const typeName = "pages.page"
 
+// typeLabel names the type for people: the admin collection and the seo module's llms.txt.
+const typeLabel = "Pages"
+
 // Permission ids guarding the pages.page collection.
 const (
 	permCreate  = "pages.create"
@@ -84,7 +87,7 @@ func (m *Module) Info() module.Info {
 // Register implements module.Module.
 func (m *Module) Register(r module.Registrar) error {
 	if err := m.content.DefineType(content.TypeDef{
-		Name: typeName, Fields: []byte(fieldsSchema), TitleField: "title", Path: pagePath,
+		Name: typeName, Label: typeLabel, Fields: []byte(fieldsSchema), TitleField: "title", Path: pagePath,
 		DescriptionField: "description", SEO: true,
 	}); err != nil {
 		return err
@@ -99,7 +102,7 @@ func (m *Module) Register(r module.Registrar) error {
 		r.Permission(p)
 	}
 	r.Collection(module.CollectionDef{
-		Type: typeName, Label: "Pages", Section: module.SectionContent, Order: 10, Icon: "file",
+		Type: typeName, Label: typeLabel, Section: module.SectionContent, Order: 10, Icon: "file",
 		TitleField: "title", FixedSlugs: []string{"home"}, DescriptionField: "description",
 		Fields: json.RawMessage(fieldsSchema), Blocks: m.content.BlockSchemas,
 		Perms: module.CollectionPerms{

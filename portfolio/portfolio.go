@@ -63,7 +63,7 @@ func (m *Module) Info() module.Info {
 // Register implements module.Module.
 func (m *Module) Register(r module.Registrar) error {
 	if err := m.content.DefineType(content.TypeDef{
-		Name: typeName, Fields: []byte(fieldsSchema), TitleField: "title", Path: projectPath,
+		Name: typeName, Label: typeLabel, Fields: []byte(fieldsSchema), TitleField: "title", Path: projectPath,
 		DescriptionField: "summary", SEO: true, Sort: compareProjects,
 	}); err != nil {
 		return err
@@ -78,7 +78,7 @@ func (m *Module) Register(r module.Registrar) error {
 		r.Permission(p)
 	}
 	r.Collection(module.CollectionDef{
-		Type: typeName, Label: "Projects", Section: module.SectionContent, Order: 20, Icon: "package",
+		Type: typeName, Label: typeLabel, Section: module.SectionContent, Order: 20, Icon: "package",
 		TitleField: "title", DescriptionField: "summary",
 		Fields: json.RawMessage(fieldsSchema), Blocks: m.content.BlockSchemas,
 		Perms: module.CollectionPerms{

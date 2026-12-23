@@ -31,5 +31,5 @@ history of changes, and old addresses that keep working after a rename.
 - Redirects cover only the old addresses of the same document; any other redirect needs the `seo` module.
 
 ## Extension points
-- `content.TypeDef` with `DefineType` in a module in the client's repo (M): a document type of the client's own (a menu card, a team member, an event) with its fields, references (`content.RefField`) and shared fields (`x-openholm-shared`); drafts, history, translations, trash and the listing block come with it, and the module adds the admin collection, the public route and its template.
+- `content.TypeDef` with `DefineType` in a module in the client's repo (M): a document type of the client's own (a menu card, a team member, an event) with its fields, a `Label` for people ("Events"; seo's llms.txt heads its section with it), references (`content.RefField`) and shared fields (`x-openholm-shared`); drafts, history, translations, trash and the listing block come with it, and the module adds the admin collection, the public route and its template.
 - `TypeDef.Check` on such a type (S): a save rule beyond the field schema (a date range, a unique value).

@@ -36,7 +36,9 @@ var typeNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`)
 
 // TypeDef declares a content type.
 type TypeDef struct {
-	Name       string // "<module>.<type>", e.g. "pages.page"
+	Name string // "<module>.<type>", e.g. "pages.page"
+	// Label is the type's name for people, plural ("Pages"), as its admin collection names it; empty: Name.
+	Label      string
 	Fields     []byte // JSON Schema (draft 2020-12) for the fields object
 	TitleField string // field holding the entry title; "title" when empty
 	// Path is the type's address rule: the public path of an entry with slug within its language
@@ -125,7 +127,7 @@ func New(b *blocks.Module) *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "content", Version: "0.2.12", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.12"}}
+	return module.Info{Name: "content", Version: "0.2.13", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.12"}}
 }
 
 // Register implements module.Module.

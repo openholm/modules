@@ -186,7 +186,7 @@ func (m *Module) DefineVocabulary(v Vocabulary) error {
 		return fmt.Errorf("taxonomy: vocabulary %q already defined", v.Name)
 	}
 	def := content.TypeDef{
-		Name: v.Type(), Fields: []byte(termSchema(v)), TitleField: "title", Path: v.Path,
+		Name: v.Type(), Label: v.Label, Fields: []byte(termSchema(v)), TitleField: "title", Path: v.Path,
 		DescriptionField: "description", SEO: v.Path != nil,
 	}
 	if v.Path != nil {
