@@ -60,7 +60,7 @@ func TestSchemaOrder(t *testing.T) {
 		{[]string{"locations", "items"}, []string{"key", "name", "type", "street", "city", "region", "postalCode", "country", "lat", "lng",
 			"mapUrl", "phones", "email", "hours", "exceptions"}},
 		{[]string{"locations", "items", "hours", "items"}, []string{"days", "opens", "closes"}},
-		{[]string{"locations", "items", "exceptions", "items"}, []string{"from", "to", "closed", "opens", "closes", "note"}},
+		{[]string{"locations", "items", "exceptions", "items"}, []string{"from", "to", "open", "opens", "closes", "note"}},
 		{[]string{"phones", "items"}, []string{"number", "label"}},
 	} {
 		if got := keysOf(t, raw, c.path...); !slices.Equal(got, c.want) {

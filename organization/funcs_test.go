@@ -15,7 +15,7 @@ const hoursValue = `{"type":"Store","locations":[
 	{"key":"main","name":{"en":"Main"},"street":{"en":"1 Main St"},"city":{"en":"Kyiv"},"mapUrl":"https://maps.example/x",
 	 "phones":[{"number":"+380 44 000 00 00"}],"email":"main@x.test",
 	 "hours":[{"days":["mo","tu","we","th","fr"],"opens":"09:00","closes":"18:00"},{"days":["sa"],"opens":"10:00","closes":"15:00"}],
-	 "exceptions":[{"from":"2027-01-01","closed":true,"note":{"en":"New Year"}}]},
+	 "exceptions":[{"from":"2027-01-01","note":{"en":"New Year"}}]},
 	{"key":"second","name":{"en":"Second"},"street":{"en":"2 Side St"},"city":{"en":"Lviv"}}]}`
 
 // orgDiv is what the head theme prints from org in <div id="org">.

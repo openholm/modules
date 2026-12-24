@@ -69,12 +69,12 @@ func TestCheckHours(t *testing.T) {
 }
 
 func TestCheckExceptions(t *testing.T) {
-	errs := check(value(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-02","to":"2027-01-01","closed":true}]}]}`))
+	errs := check(value(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-02","to":"2027-01-01"}]}]}`))
 	if got := errAt(errs, "/locations/0/exceptions/0/to"); got != "ends before it starts" {
 		t.Errorf("to before from: %v", errs)
 	}
-	errs = check(value(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-01","closed":false,"opens":"","closes":""}]}]}`))
-	if got := errAt(errs, "/locations/0/exceptions/0/opens"); got != "set the hours, or mark the day closed" {
+	errs = check(value(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-01","open":true,"opens":"","closes":""}]}]}`))
+	if got := errAt(errs, "/locations/0/exceptions/0/opens"); got != "set the hours, or turn Open off for a closed day" {
 		t.Errorf("open without times: %v", errs)
 	}
 	errs = check(value(t, `{"locations":[{"key":"a","lat":50.45}]}`))
@@ -85,7 +85,20 @@ func TestCheckExceptions(t *testing.T) {
 	if got := errAt(errs, "/locations/0/lat"); got != "set both coordinates, or neither" {
 		t.Errorf("lng without lat: %v", errs)
 	}
-	if errs := check(value(t, `{"locations":[{"key":"a","lat":50.45,"lng":30.52,"exceptions":[{"from":"2027-01-01","to":"","closed":false,"opens":"10:00","closes":"14:00"}]}]}`)); len(errs) != 0 {
+	if errs := check(value(t, `{"locations":[{"key":"a","lat":50.45,"lng":30.52,"exceptions":[{"from":"2027-01-01","to":"","open":true,"opens":"10:00","closes":"14:00"}]}]}`)); len(errs) != 0 {
 		t.Errorf("valid: %v", errs)
+	}
+}
+
+// An exception without "open" is a closed day: the admin's switch starts off, and nothing asks for hours.
+func TestCheckExceptionDefaultsClosed(t *testing.T) {
+	if errs := check(value(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-01"}]}]}`)); len(errs) != 0 {
+		t.Errorf("closed day: %v", errs)
+	}
+	o := resolve(getter(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-01"},{"from":"2027-01-02","open":true,"opens":"10:00","closes":"14:00"}]}]}`, ""),
+		"en", "en", day("2027-01-01"), enDay)
+	ex := o.Location("a").Exceptions
+	if len(ex) != 2 || !ex[0].Closed || ex[1].Closed || ex[1].Time != "10:00–14:00" {
+		t.Errorf("exceptions = %+v", ex)
 	}
 }

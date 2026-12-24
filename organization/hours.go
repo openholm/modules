@@ -86,9 +86,10 @@ func exceptions(v any, today time.Time, tr func(any) string) []Exception {
 		if to.Before(today) {
 			continue
 		}
-		closed, _ := m["closed"].(bool)
-		ex := Exception{From: from, To: to, Closed: closed, Note: tr(m["note"])}
-		if !closed {
+		// A day is closed unless the exception is open with other hours ("open" absent: closed).
+		open, _ := m["open"].(bool)
+		ex := Exception{From: from, To: to, Closed: !open, Note: tr(m["note"])}
+		if open {
 			o, c := str(m["opens"]), str(m["closes"])
 			if o == "" || c == "" {
 				ex.Closed = true // the check refuses this; read it as closed rather than as no hours

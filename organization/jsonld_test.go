@@ -54,7 +54,7 @@ const oneLocation = `{"type":"Restaurant","priceRange":"$$","phones":[{"number":
 	"street":{"en":"1 Main St","uk":"вул. Головна, 1"},"city":{"en":"Kyiv","uk":"Київ"},"postalCode":"01001","country":"UA",
 	"lat":50.45,"lng":30.52,"mapUrl":"https://maps.example/x",
 	"hours":[{"days":["mo","tu","we","th","fr"],"opens":"09:00","closes":"18:00"}],
-	"exceptions":[{"from":"2027-01-01","closed":true},{"from":"2026-12-20","to":"2026-12-21","closed":true}]}]}`
+	"exceptions":[{"from":"2027-01-01"},{"from":"2026-12-20","to":"2026-12-21"}]}]}`
 
 func TestJSONLDNoLocations(t *testing.T) {
 	e := orgEnv(t, `{"type":"Dentist","legalName":"Demo LLC","taxID":"123","phones":[{"number":"+1 555 0100"}],"areaServed":{"en":"Kyiv"}}`)

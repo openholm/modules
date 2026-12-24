@@ -49,8 +49,8 @@ func TestHoursDisplay(t *testing.T) {
 
 func TestExceptionsBySiteTimeZone(t *testing.T) {
 	get := getter(t, `{"locations":[{"key":"a","exceptions":[
-		{"from":"2027-01-01","to":"","closed":true,"note":{"en":"New Year"}},
-		{"from":"2026-12-31","to":"2026-12-31","closed":false,"opens":"10:00","closes":"14:00"}]}]}`, "")
+		{"from":"2027-01-01","to":"","note":{"en":"New Year"}},
+		{"from":"2026-12-31","to":"2026-12-31","open":true,"opens":"10:00","closes":"14:00"}]}]}`, "")
 	l := resolve(get, "en", "en", day("2027-01-01"), enDay).Location("a")
 	if len(l.Exceptions) != 1 || !l.Exceptions[0].Closed || l.Exceptions[0].Note != "New Year" || !l.Exceptions[0].From.Equal(day("2027-01-01")) ||
 		!l.Exceptions[0].To.Equal(day("2027-01-01")) {
@@ -69,7 +69,7 @@ func TestExceptionsBySiteTimeZone(t *testing.T) {
 		if i > 0 {
 			many += ","
 		}
-		many += `{"from":"` + d + `","closed":true}`
+		many += `{"from":"` + d + `"}`
 	}
 	many += `]}]}`
 	l = resolve(getter(t, many, ""), "en", "en", day("2027-01-01"), enDay).Location("a")

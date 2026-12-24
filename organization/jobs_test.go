@@ -11,8 +11,8 @@ import (
 
 func TestRollover(t *testing.T) {
 	values := map[int64]string{
-		1: `[{"key":"a","exceptions":[{"from":"2027-01-01","closed":true}]}]`,
-		2: `[{"key":"a","exceptions":[{"from":"2027-01-05","closed":true}]}]`,
+		1: `[{"key":"a","exceptions":[{"from":"2027-01-01"}]}]`,
+		2: `[{"key":"a","exceptions":[{"from":"2027-01-05"}]}]`,
 	}
 	var got []events.Event
 	m := &Module{}

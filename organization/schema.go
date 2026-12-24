@@ -176,9 +176,9 @@ func exception() obj {
 		"properties": props{
 			{"from", obj{"type": "string", "title": "From", "format": "date", "pattern": datePattern, "default": ""}},
 			{"to", obj{"type": "string", "title": "To", "format": "date", "pattern": "^$|" + datePattern, "default": "", "description": "Empty: one day"}},
-			{"closed", obj{"type": "boolean", "title": "Closed", "default": true}},
-			{"opens", obj{"type": "string", "title": "Opens", "pattern": "^$|" + timePattern, "default": "", "x-openholm-visible-when": obj{"field": "closed", "equals": false}}},
-			{"closes", obj{"type": "string", "title": "Closes", "pattern": "^$|" + timePattern, "default": "", "x-openholm-visible-when": obj{"field": "closed", "equals": false}}},
+			{"open", obj{"type": "boolean", "title": "Open, with other hours", "default": false, "description": "Off: closed all day"}},
+			{"opens", obj{"type": "string", "title": "Opens", "pattern": "^$|" + timePattern, "default": "", "x-openholm-visible-when": obj{"field": "open", "equals": true}}},
+			{"closes", obj{"type": "string", "title": "Closes", "pattern": "^$|" + timePattern, "default": "", "x-openholm-visible-when": obj{"field": "open", "equals": true}}},
 			{"note", perLanguage("Note", 120, "Holiday, stocktaking…")},
 		}}
 }

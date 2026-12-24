@@ -18,7 +18,7 @@ type span struct {
 
 // check is what the group's schema cannot say (SettingsGroup.Check): unique location keys, coordinates in pairs, a
 // day in every hours row, no overlapping hours within a location (a break between two rows is fine; past-midnight
-// hours spill into the next day), exceptions that end after they start and have hours unless closed.
+// hours spill into the next day), exceptions that end after they start and have hours when open.
 func check(v map[string]any) []module.FieldError {
 	var errs []module.FieldError
 	add := func(pointer, msg string) { errs = append(errs, module.FieldError{Pointer: pointer, Message: msg}) }
@@ -83,11 +83,11 @@ func check(v map[string]any) []module.FieldError {
 			if to, _ := ex["to"].(string); to != "" && from != "" && to < from {
 				add(exAt+"/to", "ends before it starts")
 			}
-			if closed, _ := ex["closed"].(bool); !closed {
+			if open, _ := ex["open"].(bool); open {
 				o, _ := ex["opens"].(string)
 				c, _ := ex["closes"].(string)
 				if o == "" || c == "" {
-					add(exAt+"/opens", "set the hours, or mark the day closed")
+					add(exAt+"/opens", "set the hours, or turn Open off for a closed day")
 				}
 			}
 		}

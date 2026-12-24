@@ -202,7 +202,7 @@ const fullValue = `{"type":"Restaurant","legalName":"Demo LLC","description":{"e
 	 {"key":"main","name":{"en":"Main"},"type":"","street":{"en":"1 Main St"},"city":{"en":"Kyiv"},"region":{},
 	  "postalCode":"01001","country":"UA","lat":50.45,"lng":30.52,"mapUrl":"https://maps.example/x","phones":[],"email":"",
 	  "hours":[{"days":["mo","tu","we","th","fr"],"opens":"09:00","closes":"13:00"},{"days":["mo","tu","we","th","fr"],"opens":"14:00","closes":"18:00"}],
-	  "exceptions":[{"from":"2027-01-01","to":"","closed":true,"opens":"","closes":"","note":{"en":"New Year"}}]},
+	  "exceptions":[{"from":"2027-01-01","to":"","opens":"","closes":"","note":{"en":"New Year"}}]},
 	 {"key":"bar","name":{"en":"Bar"},"type":"BarOrPub","street":{"en":"2 Side St"},"city":{"en":"Lviv"},"postalCode":"","country":"UA",
 	  "hours":[{"days":["fr","sa"],"opens":"20:00","closes":"02:00"}],"exceptions":[]}]}`
 
@@ -218,7 +218,7 @@ func TestSchemaCompiles(t *testing.T) {
 		"bad key":     `{"locations":[{"key":"Main St"}]}`,
 		"bad time":    `{"locations":[{"key":"a","hours":[{"days":["mo"],"opens":"9:00","closes":"18:00"}]}]}`,
 		"bad day":     `{"locations":[{"key":"a","hours":[{"days":["xx"],"opens":"09:00","closes":"18:00"}]}]}`,
-		"bad date":    `{"locations":[{"key":"a","exceptions":[{"from":"01.01.2027","closed":true}]}]}`,
+		"bad date":    `{"locations":[{"key":"a","exceptions":[{"from":"01.01.2027"}]}]}`,
 		"bad phone":   `{"phones":[{"number":"call me"}]}`,
 		"bad type":    `{"type":"Spaceport"}`,
 		"dup keys":    `{"locations":[{"key":"a"},{"key":"a"}]}`,
