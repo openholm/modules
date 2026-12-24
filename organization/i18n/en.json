@@ -1,0 +1,14 @@
+{
+  "organization.day.mo": "Mon",
+  "organization.day.tu": "Tue",
+  "organization.day.we": "Wed",
+  "organization.day.th": "Thu",
+  "organization.day.fr": "Fri",
+  "organization.day.sa": "Sat",
+  "organization.day.su": "Sun",
+  "organization.closed": "Closed",
+  "organization.map": "Open on map",
+  "organization.phone": "Phone",
+  "organization.email": "E-mail",
+  "organization.hours": "Opening hours"
+}

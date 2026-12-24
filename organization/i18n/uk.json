@@ -1,0 +1,14 @@
+{
+  "organization.day.mo": "Пн",
+  "organization.day.tu": "Вт",
+  "organization.day.we": "Ср",
+  "organization.day.th": "Чт",
+  "organization.day.fr": "Пт",
+  "organization.day.sa": "Сб",
+  "organization.day.su": "Нд",
+  "organization.closed": "Вихідний",
+  "organization.map": "Відкрити на карті",
+  "organization.phone": "Телефон",
+  "organization.email": "E-mail",
+  "organization.hours": "Години роботи"
+}
