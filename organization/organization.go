@@ -11,6 +11,7 @@ import (
 
 	"openholm.com/core/module"
 	"openholm.com/modules/content"
+	"openholm.com/modules/seo"
 )
 
 // permManage edits the organization settings.
@@ -54,5 +55,8 @@ func (m *Module) Register(r module.Registrar) error {
 		return err
 	}
 	r.PublicStrings(pub)
+	// The names are the module's own, so seo's per-site switch of the module applies to the contributions.
+	seo.AddPublisher("organization", publisher)
+	seo.AddNodes("organization", nodes)
 	return nil
 }

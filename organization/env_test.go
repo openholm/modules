@@ -119,6 +119,37 @@ func (e env) page(t *testing.T, slug, fields string) {
 	e.pub(context.Background(), events.Event{Name: events.ContentPublished, SiteID: e.site.ID, Type: en.Type, Doc: en.DocID, Locale: en.Locale})
 }
 
+// translate publishes the en page slug in locale at the same slug, adding the language to the site.
+func (e env) translate(t *testing.T, slug, locale string) {
+	t.Helper()
+	ctx := context.Background()
+	if err := e.app.AddLocale(ctx, e.site.ID, locale); err != nil {
+		t.Fatal(err)
+	}
+	e.pub(ctx, events.Event{Name: events.SiteChanged, SiteID: e.site.ID})
+	coll := e.c.Collection("pages.page")
+	list, err := coll.List(ctx, e.site.ID, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, en := range list {
+		if en.Slug != slug {
+			continue
+		}
+		tr, err := coll.Translate(ctx, e.site.ID, en.ID, locale, "copy", 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pubd, err := coll.Publish(ctx, e.site.ID, tr.ID, tr.Version, "", 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.pub(ctx, events.Event{Name: events.ContentPublished, SiteID: e.site.ID, Type: "pages.page", Doc: pubd.DocID, Locale: pubd.Locale})
+		return
+	}
+	t.Fatalf("no en page %q", slug)
+}
+
 // setting saves the value of a settings group of the site, bypassing its checks.
 func (e env) setting(t *testing.T, grp, value string) {
 	t.Helper()
