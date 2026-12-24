@@ -178,3 +178,18 @@ func TestJSONLDLanguage(t *testing.T) {
 		t.Errorf("uk address = %v", addr)
 	}
 }
+
+// A location with premises but no address yet is not a LocalBusiness (Google requires its address): the publisher
+// stays an organization until the address is set; with two locations, only the one with an address is a node.
+func TestJSONLDLocationWithoutAddress(t *testing.T) {
+	e := orgEnv(t, `{"type":"Restaurant","locations":[{"key":"main","hours":[{"days":["mo"],"opens":"09:00","closes":"18:00"}]}]}`)
+	p := publisher(e.graph(t, "/about"))
+	if p["@type"] != "Organization" || p["openingHoursSpecification"] != nil || p["address"] != nil {
+		t.Errorf("publisher = %v", p)
+	}
+	e = orgEnv(t, `{"type":"Restaurant","locations":[{"key":"a","street":{"en":"1 A St"}},{"key":"b"},{"key":"c","city":{"en":"Lviv"}}]}`)
+	g := e.graph(t, "/about")
+	if node(g, "http://p.localhost/#location-a") == nil || node(g, "http://p.localhost/#location-c") == nil || node(g, "http://p.localhost/#location-b") != nil {
+		t.Errorf("graph = %v", g)
+	}
+}

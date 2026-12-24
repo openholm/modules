@@ -62,6 +62,10 @@ func TestCheckHours(t *testing.T) {
 	if errs := hours(`{"days":["fr"],"opens":"22:00","closes":"02:00"}`); len(errs) != 0 {
 		t.Errorf("past midnight alone: %v", errs)
 	}
+	errs = hours(`{"days":["mo"],"opens":"00:00","closes":"00:00"}`)
+	if got := errAt(errs, "/locations/0/hours/0/closes"); got != "the same as the opening time; open all day: 00:00 to 23:59" {
+		t.Errorf("equal times: %v", errs)
+	}
 	errs = hours(`{"days":[],"opens":"09:00","closes":"18:00"}`)
 	if got := errAt(errs, "/locations/0/hours/0/days"); got != "choose at least one day" {
 		t.Errorf("no day: %v", errs)

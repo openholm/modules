@@ -71,7 +71,7 @@ func endedBetween(v any, since, today time.Time) bool {
 			if end == "" {
 				end = str(ex["from"])
 			}
-			d, err := time.Parse(time.DateOnly, end)
+			d, err := time.ParseInLocation(time.DateOnly, end, today.Location())
 			if err == nil && !d.Before(since) && d.Before(today) {
 				return true
 			}

@@ -22,11 +22,12 @@ func orgOf(p seo.Page) *Org {
 	return resolve(p.Setting, p.Locale, p.Site.DefaultLocale, today, func(code string) string { return code })
 }
 
-// locals are the locations of o with premises (a LocalBusiness type).
+// locals are the locations of o that are LocalBusinesses: a LocalBusiness type and an address, which Google requires
+// (one without an address yet counts as none until it has one).
 func (o *Org) locals() []*Location {
 	var out []*Location
 	for i := range o.Locations {
-		if o.Locations[i].Local {
+		if o.Locations[i].Local && postalAddress(&o.Locations[i]) != nil {
 			out = append(out, &o.Locations[i])
 		}
 	}

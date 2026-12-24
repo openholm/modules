@@ -81,16 +81,39 @@ func TestExceptionsBySiteTimeZone(t *testing.T) {
 	}
 }
 
-// siteToday is the date in the site's time zone: 2027-01-01 23:30 in Kyiv is 21:30 UTC.
+// siteToday is the date in the site's time zone, at midnight there: 2027-01-01 23:30 in Kyiv is 21:30 UTC.
 func TestSiteToday(t *testing.T) {
 	at := day("2027-01-01").Add(21*time.Hour + 30*time.Minute)
-	if got := siteToday(at, "Europe/Kyiv"); !got.Equal(day("2027-01-01")) {
+	date := func(d time.Time) string { return d.Format(time.DateOnly) + " " + d.Location().String() }
+	if got := date(siteToday(at, "Europe/Kyiv")); got != "2027-01-01 Europe/Kyiv" {
 		t.Errorf("Kyiv = %v", got)
 	}
-	if got := siteToday(at.Add(time.Hour), "Europe/Kyiv"); !got.Equal(day("2027-01-02")) {
+	if got := date(siteToday(at.Add(time.Hour), "Europe/Kyiv")); got != "2027-01-02 Europe/Kyiv" {
 		t.Errorf("Kyiv after midnight = %v", got)
 	}
-	if got := siteToday(at.Add(time.Hour), "Mars/Base"); !got.Equal(day("2027-01-01")) {
+	if got := date(siteToday(at.Add(time.Hour), "Mars/Base")); got != "2027-01-01 UTC" {
 		t.Errorf("bad zone = %v, want UTC", got)
+	}
+}
+
+// Exception dates are days of the site's time zone: a theme that formats them in that zone (View.Date) prints the
+// saved day, also west of UTC.
+func TestExceptionDateInSiteZone(t *testing.T) {
+	ny, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := getter(t, `{"locations":[{"key":"a","exceptions":[{"from":"2027-01-01","to":"2027-01-02"}]}]}`, "")
+	today := siteToday(time.Date(2026, 12, 30, 12, 0, 0, 0, ny), "America/New_York")
+	ex := resolve(get, "en", "en", today, enDay).Location("a").Exceptions
+	if len(ex) != 1 || ex[0].From.In(ny).Format(time.DateOnly) != "2027-01-01" || ex[0].To.In(ny).Format(time.DateOnly) != "2027-01-02" {
+		t.Errorf("exceptions = %+v", ex)
+	}
+	// Still shown on its last day in New York, gone the next.
+	if ex := resolve(get, "en", "en", siteToday(time.Date(2027, 1, 2, 23, 0, 0, 0, ny), "America/New_York"), enDay).Location("a").Exceptions; len(ex) != 1 {
+		t.Errorf("on its last day: %+v", ex)
+	}
+	if ex := resolve(get, "en", "en", siteToday(time.Date(2027, 1, 3, 0, 30, 0, 0, ny), "America/New_York"), enDay).Location("a").Exceptions; len(ex) != 0 {
+		t.Errorf("the day after: %+v", ex)
 	}
 }

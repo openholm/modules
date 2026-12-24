@@ -151,14 +151,15 @@ func resolve(get func(key string) any, locale, defLocale string, today time.Time
 	return o
 }
 
-// siteToday is the date of at in the time zone tz (an IANA name; another one reads as UTC), at midnight UTC.
+// siteToday is the date of at in the time zone tz (an IANA name; another one reads as UTC), at midnight in that zone.
+// Exception dates are parsed in its location, so a theme that formats them in the site's zone prints the saved day.
 func siteToday(at time.Time, tz string) time.Time {
 	loc, err := time.LoadLocation(tz)
 	if err != nil || tz == "" || tz == "Local" {
 		loc = time.UTC
 	}
 	y, m, d := at.In(loc).Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	return time.Date(y, m, d, 0, 0, 0, 0, loc)
 }
 
 // address is the one-line address: "street, city postalCode, region", empty parts left out.

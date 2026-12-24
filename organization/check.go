@@ -56,6 +56,10 @@ func check(v map[string]any) []module.FieldError {
 			if !ok1 || !ok2 {
 				continue // the schema reports a malformed time
 			}
+			if opens == closes {
+				add(rowAt+"/closes", "the same as the opening time; open all day: 00:00 to 23:59")
+				continue
+			}
 			var mine []span
 			for _, d := range ds {
 				n := dayIndex(d)
@@ -63,7 +67,7 @@ func check(v map[string]any) []module.FieldError {
 					continue
 				}
 				end := closes
-				if closes <= opens {
+				if closes < opens {
 					end += 24 * 60 // past midnight
 				}
 				code, _ := d.(string)

@@ -67,19 +67,20 @@ func displayHours(rows []hoursSpec, dayName func(string) string) []HoursRow {
 	return out
 }
 
-// exceptions are the exceptions of a location that have not ended by today, nearest first.
+// exceptions are the exceptions of a location that have not ended by today, nearest first; their dates are midnight in
+// today's location (the site's zone).
 func exceptions(v any, today time.Time, tr func(any) string) []Exception {
 	list, _ := v.([]any)
 	var out []Exception
 	for _, item := range list {
 		m, _ := item.(map[string]any)
-		from, err := time.Parse(time.DateOnly, str(m["from"]))
+		from, err := time.ParseInLocation(time.DateOnly, str(m["from"]), today.Location())
 		if err != nil {
 			continue
 		}
 		to := from
 		if s := str(m["to"]); s != "" {
-			if to, err = time.Parse(time.DateOnly, s); err != nil || to.Before(from) {
+			if to, err = time.ParseInLocation(time.DateOnly, s, today.Location()); err != nil || to.Before(from) {
 				to = from
 			}
 		}
