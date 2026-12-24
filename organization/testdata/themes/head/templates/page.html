@@ -1,6 +1,7 @@
 {{define "page"}}<!doctype html>
 <html lang="{{ .Locale }}"><head>
 {{ template "seo/head" . }}</head><body>
+<div id="org">{{ with org . }}{{ with .Locations }}{{ with index . 0 }}{{ .Name }}|{{ range .Hours }}{{ .Days }} {{ if .Closed }}{{ $.T "organization.closed" }}{{ else }}{{ .Time }}{{ end }};{{ end }}{{ end }}{{ end }}{{ end }}</div>
 {{ with .Data.Blocks }}{{ renderBlocks . }}{{ end }}
 </body></html>
 {{end}}

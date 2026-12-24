@@ -1,0 +1,14 @@
+{{/* The Contacts block: one location of the organization settings, or all of them. A theme overrides
+block/org-contacts to give it its own look; .Data is organization's blockData. */}}
+{{define "block/org-contacts"}}{{ $d := .Data }}{{ if $d.locations }}<section class="org-contacts">
+{{ with $d.heading }}<h2>{{ . }}</h2>
+{{ end }}{{ range $d.locations }}<div class="org-location">
+{{ if gt (len $d.locations) 1 }}<h3>{{ .Name }}</h3>
+{{ end }}{{ if and $d.show.address .Address }}<address>{{ .Address }}</address>
+{{ end }}{{ if and $d.show.phones .Phones }}<ul class="org-phones">{{ range .Phones }}<li>{{ with .Label }}{{ . }}: {{ end }}<a href="{{ .Href }}">{{ .Number }}</a></li>{{ end }}</ul>
+{{ end }}{{ if and $d.show.email .Email }}<p class="org-email"><a href="mailto:{{ .Email }}">{{ .Email }}</a></p>
+{{ end }}{{ if and $d.show.hours .Hours }}<dl class="org-hours">{{ range .Hours }}<dt>{{ .Days }}</dt><dd>{{ if .Closed }}{{ $d.closed }}{{ else }}{{ .Time }}{{ end }}</dd>{{ end }}</dl>
+{{ end }}{{ if and $d.show.exceptions .Exceptions }}<ul class="org-exceptions">{{ range .Exceptions }}<li><time datetime="{{ .From.Format "2006-01-02" }}">{{ .From.Format "2006-01-02" }}</time>{{ if not (.To.Equal .From) }} – <time datetime="{{ .To.Format "2006-01-02" }}">{{ .To.Format "2006-01-02" }}</time>{{ end }}: {{ if .Closed }}{{ $d.closed }}{{ else }}{{ .Time }}{{ end }}{{ with .Note }} · {{ . }}{{ end }}</li>{{ end }}</ul>
+{{ end }}{{ if and $d.show.map .MapURL }}<p class="org-map"><a href="{{ .MapURL }}" rel="noopener">{{ $d.map }}</a></p>
+{{ end }}</div>
+{{ end }}</section>{{ else if and .Preview $d.note }}<p class="org-contacts-note">{{ $d.note }}</p>{{ end }}{{end}}

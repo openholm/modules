@@ -5,11 +5,15 @@
 package organization
 
 import (
+	"context"
 	"embed"
+	"html/template"
 	"io/fs"
 	"time"
 
+	"openholm.com/core/jobs"
 	"openholm.com/core/module"
+	"openholm.com/modules/blocks"
 	"openholm.com/modules/content"
 	"openholm.com/modules/seo"
 )
@@ -20,6 +24,9 @@ const permManage = "organization.manage"
 //go:embed i18n/*.json
 var publicFiles embed.FS
 
+//go:embed templates/*.html
+var templateFiles embed.FS
+
 // now is the clock of the module; tests replace it.
 var now = time.Now
 
@@ -27,6 +34,8 @@ var now = time.Now
 type Module struct {
 	content *content.Module
 	r       module.Registrar
+	deps    jobDeps
+	state   rolloverState
 }
 
 // New returns the organization module; c gives the blocks module its Contacts block.
@@ -58,5 +67,25 @@ func (m *Module) Register(r module.Registrar) error {
 	// The names are the module's own, so seo's per-site switch of the module applies to the contributions.
 	seo.AddPublisher("organization", publisher)
 	seo.AddNodes("organization", nodes)
+	r.TemplateFuncs(template.FuncMap{"org": org})
+	tpl, err := fs.Sub(templateFiles, "templates")
+	if err != nil {
+		return err
+	}
+	r.Templates(tpl)
+	if err := m.content.Blocks().Define(blocks.Def{Type: blockType, Label: "Contacts", Icon: "building", Owner: "organization",
+		Schema: []byte(blockSchema), Prepare: m.prepare}); err != nil {
+		return err
+	}
+	m.deps = jobDeps{
+		sites: r.Sites().List,
+		on: func(ctx context.Context, siteID int64) bool {
+			on, err := r.Sites().ModuleOn(ctx, siteID, "organization")
+			return err == nil && on
+		},
+		setting: r.Setting,
+		publish: r.Publish,
+	}
+	r.Job(jobs.Def{Name: "organization.rollover", Schedule: "every 1h", Timeout: time.Minute, Run: m.rolloverJob})
 	return nil
 }

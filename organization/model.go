@@ -2,6 +2,7 @@ package organization
 
 import (
 	"encoding/json"
+	"html/template"
 	"strings"
 	"time"
 )
@@ -48,8 +49,8 @@ type Location struct {
 
 // Phone is a phone number with its tel: link.
 type Phone struct {
-	Number string // as typed
-	Href   string // "tel:" and the number's + and digits
+	Number string       // as typed
+	Href   template.URL // "tel:" and the number's + and digits (safe: nothing else is kept)
 	Label  string
 }
 
@@ -187,7 +188,7 @@ func phoneList(v any, tr func(any) string) []Phone {
 }
 
 // telHref is the tel: link of a number: its + and digits.
-func telHref(n string) string {
+func telHref(n string) template.URL {
 	var b strings.Builder
 	b.WriteString("tel:")
 	for _, r := range n {
@@ -195,7 +196,7 @@ func telHref(n string) string {
 			b.WriteRune(r)
 		}
 	}
-	return b.String()
+	return template.URL(b.String())
 }
 
 // inLocale is a per-language text {code: text} in locale, else in fallback, trimmed.
