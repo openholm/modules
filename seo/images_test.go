@@ -111,6 +111,25 @@ func graph(t *testing.T, page string) []map[string]any {
 	return ld.Graph
 }
 
+// pubOf is the JSON-LD publisher in g: the WebSite's publisher, or the top-level node its {@id} names (an
+// organization's publisher is a node of its own).
+func pubOf(g []map[string]any) map[string]any {
+	var pub map[string]any
+	for _, n := range g {
+		if n["@type"] == "WebSite" {
+			pub, _ = n["publisher"].(map[string]any)
+		}
+	}
+	if id, ok := pub["@id"].(string); ok && len(pub) == 1 {
+		for _, n := range g {
+			if n["@id"] == id && n["@type"] != "WebSite" {
+				return n
+			}
+		}
+	}
+	return pub
+}
+
 func TestJSONLDImageAndLogo(t *testing.T) {
 	e := newEnv(t, "head")
 	cover := e.file(t, "0b0b0b0b0b0b", "image/png", 1600, 1000)
@@ -119,7 +138,8 @@ func TestJSONLDImageAndLogo(t *testing.T) {
 	e.setting(t, "general", `{"name":"P","logo":`+mval(logo, "Logo")+`}`)
 	check := func(wantLogo bool) {
 		t.Helper()
-		for _, n := range graph(t, body(t, e.get("/cov"))) {
+		g := graph(t, body(t, e.get("/cov")))
+		for _, n := range g {
 			switch n["@type"] {
 			case "WebPage":
 				img, _ := n["image"].(map[string]any)
@@ -129,7 +149,7 @@ func TestJSONLDImageAndLogo(t *testing.T) {
 					t.Errorf("WebPage.image = %v", img)
 				}
 			case "WebSite":
-				pub, _ := n["publisher"].(map[string]any)
+				pub := pubOf(g)
 				lg, has := pub["logo"].(map[string]any)
 				if has != wantLogo {
 					t.Errorf("publisher %v: logo present = %v, want %v", pub["@type"], has, wantLogo)

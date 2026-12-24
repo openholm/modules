@@ -131,3 +131,95 @@ func TestHeadIDsAndImage(t *testing.T) {
 		t.Error("Image without a Media resolver is not nil")
 	}
 }
+
+// typeMod registers a contributor that sets the publisher's @type and a site-wide node, the way the organization
+// module does.
+func addOrgSpies(t *testing.T, typ string) {
+	t.Helper()
+	seo.IsolatePublishers(t)
+	seo.AddPublisher("orgspy", func(_ seo.Page, kind string) map[string]any {
+		return map[string]any{"@type": typ, "telephone": "+1"}
+	})
+	seo.AddNodes("orgspy", func(p seo.Page) []map[string]any {
+		return []map[string]any{{"@type": "Store", "@id": "http://p.localhost/#location-a"}}
+	})
+}
+
+func TestPublisherTypeOrganization(t *testing.T) {
+	addOrgSpies(t, "Dentist")
+	e := newEnv(t, "head")
+	e.page(t, "en", "about", `{"title":"About"}`)
+	e.setting(t, "seo", `{"publisher":"organization"}`)
+	g := graph(t, body(t, e.get("/about")))
+	ws := g[0]
+	if ws["@type"] != "WebSite" {
+		t.Fatalf("graph[0] = %v", ws)
+	}
+	if ref, _ := ws["publisher"].(map[string]any); len(ref) != 1 || ref["@id"] != "http://p.localhost/#publisher" {
+		t.Errorf("WebSite.publisher = %v, want only the @id", ws["publisher"])
+	}
+	if pub := g[1]; pub["@id"] != "http://p.localhost/#publisher" || pub["@type"] != "Dentist" || pub["telephone"] != "+1" || pub["name"] != "P" {
+		t.Errorf("graph[1] = %v, want the publisher node", pub)
+	}
+}
+
+func TestPublisherTypePersonIgnored(t *testing.T) {
+	addOrgSpies(t, "Dentist")
+	e := newEnv(t, "head")
+	e.page(t, "en", "about", `{"title":"About"}`)
+	g := graph(t, body(t, e.get("/about")))
+	pub, _ := g[0]["publisher"].(map[string]any)
+	if pub["@type"] != "Person" || pub["telephone"] != "+1" || pub["@id"] != "http://p.localhost/#publisher" {
+		t.Errorf("person publisher = %v, want nested Person", pub)
+	}
+	for _, n := range g {
+		if n["@id"] == "http://p.localhost/#publisher" {
+			t.Errorf("a person's publisher is a node of its own: %v", n)
+		}
+	}
+}
+
+func TestPublisherTypeBadValue(t *testing.T) {
+	addOrgSpies(t, "dentist; x")
+	e := newEnv(t, "head")
+	e.page(t, "en", "about", `{"title":"About"}`)
+	e.setting(t, "seo", `{"publisher":"organization"}`)
+	if pub := pubOf(graph(t, body(t, e.get("/about")))); pub["@type"] != "Organization" {
+		t.Errorf("publisher @type = %v, want Organization", pub["@type"])
+	}
+}
+
+func TestNodesContribution(t *testing.T) {
+	addOrgSpies(t, "Dentist")
+	e := newEnv(t, "head")
+	e.page(t, "en", "about", `{"title":"About"}`)
+	g := graph(t, body(t, e.get("/about")))
+	if last := g[len(g)-1]; last["@id"] != "http://p.localhost/#location-a" || last["@type"] != "Store" {
+		t.Errorf("last node = %v, want the contributed node", last)
+	}
+	// Another page: SetModule here publishes no event, so the cached /about would stay as it was.
+	e.page(t, "en", "other", `{"title":"Other"}`)
+	if err := e.app.Sites().SetModule(context.Background(), e.site.ID, "orgspy", false, 0); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range graph(t, body(t, e.get("/other"))) {
+		if n["@id"] == "http://p.localhost/#location-a" {
+			t.Errorf("node of a module that is off: %v", n)
+		}
+	}
+}
+
+// A theme's own seo/jsonld with the two-argument Graph gets the publisher node and the contributed nodes too.
+func TestGraphOldSignatureOrgNode(t *testing.T) {
+	addOrgSpies(t, "Dentist")
+	e := newEnv(t, "jsonld2")
+	e.page(t, "en", "about", `{"title":"About"}`)
+	e.setting(t, "seo", `{"publisher":"organization"}`)
+	g := graph(t, body(t, e.get("/about")))
+	if pub := pubOf(g); pub["@type"] != "Dentist" || g[1]["@id"] != "http://p.localhost/#publisher" {
+		t.Errorf("graph = %v", g)
+	}
+	if last := g[len(g)-1]; last["@id"] != "http://p.localhost/#location-a" {
+		t.Errorf("last node = %v", last)
+	}
+}

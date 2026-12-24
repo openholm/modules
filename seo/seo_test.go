@@ -582,8 +582,15 @@ func TestJSONLDPublisher(t *testing.T) {
 
 	e.setting(t, "seo", `{"publisher":"organization"}`)
 	ws, _ = graph(ld())
-	if pub, _ := ws["publisher"].(map[string]any); pub["@type"] != "Organization" {
-		t.Errorf("publisher = %v", ws["publisher"])
+	if ref, _ := ws["publisher"].(map[string]any); len(ref) != 1 || ref["@id"] != "http://p.localhost/#publisher" {
+		t.Errorf("WebSite.publisher of an organization = %v, want only the @id", ws["publisher"])
+	}
+	var nodes []map[string]any
+	for _, n := range ld()["@graph"].([]any) {
+		nodes = append(nodes, n.(map[string]any))
+	}
+	if pub := pubOf(nodes); pub["@type"] != "Organization" || pub["name"] != "P" {
+		t.Errorf("publisher = %v", pub)
 	}
 }
 
@@ -654,11 +661,8 @@ func TestJSONLDTwoArgumentGraph(t *testing.T) {
 		if err := json.Unmarshal([]byte(m[1]), &v); err != nil {
 			t.Fatalf("JSON-LD %s: %v", m[1], err)
 		}
-		for _, n := range v.Graph {
-			if n["@type"] == "WebSite" {
-				pub, _ := n["publisher"].(map[string]any)
-				return pub
-			}
+		if pub := pubOf(v.Graph); pub != nil {
+			return pub
 		}
 		t.Fatalf("no WebSite in %s", m[1])
 		return nil

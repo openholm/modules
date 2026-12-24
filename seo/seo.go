@@ -64,7 +64,7 @@ func New(c *content.Module) *Module { return &Module{content: c} }
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "seo", Version: "0.1.13", Description: "Search engine tags, sitemap, robots, llms.txt and redirects", Requires: map[string]string{"content": ">=0.2.13"}}
+	return module.Info{Name: "seo", Version: "0.1.14", Description: "Search engine tags, sitemap, robots, llms.txt and redirects", Requires: map[string]string{"content": ">=0.2.13"}}
 }
 
 // Register implements module.Module.

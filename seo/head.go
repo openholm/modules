@@ -141,6 +141,9 @@ type Head struct {
 	// Nodes are more nodes of the JSON-LD @graph, after the WebSite and the WebPage; a page's view sets them (a
 	// project's CreativeWork).
 	Nodes []map[string]any
+	// SiteNodes are the nodes of the site-wide contributors (AddNodes), after Nodes. NewHead fills them; a page's view
+	// leaves them alone.
+	SiteNodes []map[string]any
 }
 
 // PublisherID is the @id of the JSON-LD publisher, for nodes that point to it (author, creator).
@@ -189,6 +192,7 @@ func NewHead(p Page) Head {
 		kind = "Organization"
 	}
 	h.Publisher = contributions(p, kind)
+	h.SiteNodes = siteNodes(p)
 	h.SocialTitle = cmp.Or(strings.TrimSpace(f.SocialTitle), h.Title)
 	h.SocialDescription = cmp.Or(strings.TrimSpace(f.SocialDescription), h.Description)
 	h.Canonical = h.URL
@@ -251,7 +255,8 @@ func (h Head) publisherName(names any) string {
 // Graph is the JSON-LD of the page for jsonld: the WebSite with its publisher (setting seo.publisher,
 // "person" or "organization", @id PublisherID, named by publisherName, the seo.publisherName setting, sameAs =
 // profiles, the contact.profiles setting, the properties of the publisher contributors, the logo of an
-// organization), the WebPage and Nodes. It takes (publisher, publisherName, profiles) or the form before
+// organization), the WebPage, Nodes and SiteNodes. A person publisher sits inside the WebSite; an organization is a
+// node of its own after the WebSite, which points to it by @id, and may take a contributor's more specific @type. It takes (publisher, publisherName, profiles) or the form before
 // publisherName, (publisher, profiles), which names the publisher after the site; a theme's own seo/jsonld written
 // for 0.1.0 keeps working.
 func (h Head) Graph(publisher any, rest ...any) (map[string]any, error) {
@@ -275,6 +280,10 @@ func (h Head) Graph(publisher any, rest ...any) (map[string]any, error) {
 		}
 	}
 	pub["@type"], pub["@id"] = kind, h.PublisherID()
+	// An organization may be a more specific type (a contributor's, checked when merged); a person may not.
+	if typ, _ := h.Publisher["@type"].(string); kind == "Organization" && orgType.MatchString(typ) {
+		pub["@type"] = typ
+	}
 	pub["name"], pub["url"] = h.publisherName(publisherName), h.SiteURL
 	if same := profileURLs(profiles); len(same) > 0 {
 		pub["sameAs"] = same
@@ -292,11 +301,19 @@ func (h Head) Graph(publisher any, rest ...any) (map[string]any, error) {
 	if h.Logo != nil && kind == "Organization" {
 		pub["logo"] = h.Logo.Object()
 	}
-	graph := []any{
-		map[string]any{"@type": "WebSite", "@id": h.SiteURL + "#website", "url": h.SiteURL, "name": h.SiteName, "publisher": pub},
-		page,
+	// A person stays inside the WebSite; an organization is a node of its own, which search engines read best as a
+	// (local) business, and the WebSite points to it.
+	website := map[string]any{"@type": "WebSite", "@id": h.SiteURL + "#website", "url": h.SiteURL, "name": h.SiteName, "publisher": pub}
+	graph := []any{website}
+	if kind == "Organization" {
+		website["publisher"] = map[string]any{"@id": h.PublisherID()}
+		graph = append(graph, pub)
 	}
+	graph = append(graph, page)
 	for _, n := range h.Nodes {
+		graph = append(graph, n)
+	}
+	for _, n := range h.SiteNodes {
 		graph = append(graph, n)
 	}
 	return map[string]any{"@context": "https://schema.org", "@graph": graph}, nil

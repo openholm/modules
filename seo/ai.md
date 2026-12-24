@@ -48,7 +48,8 @@ shared, the other languages of the page, a sitemap and structured data. Old addr
 
 ## Extension points
 - Template overrides `seo/meta`, `seo/opengraph`, `seo/twitter`, `seo/hreflang` and `seo/jsonld` in the theme (S): change one part of the head and keep the rest.
-- `seo.AddPublisher` in a module in the client's repo (M): more properties of the publishing person or organization in the structured data (a postal address, a phone, a founding date); the type stays Person or Organization.
+- `seo.AddPublisher` in a module in the client's repo (M): more properties of the publishing person or organization in the structured data (a postal address, a phone, a founding date); a person stays a Person; an organization is a node of its own in the graph and may take a more specific schema.org type (`Dentist`, `Restaurant`).
+- `seo.AddNodes` in a module in the client's repo (M): nodes on every page of a site (a business's locations), after the page's own; each with an `@id` under the site address.
 - `seo.NewHead` with `seo.Provider` and `Head.Nodes` in a module in the client's repo (M): the client's own public pages get the full head and structured data nodes of their own (an event, a product).
 - `content.TypeDef` with `SEO` and `seo.FieldsProperty` on a content type of the client's own (S): its entries get the search fields and appear in the sitemap.
 - `seo.CheckRedirect`, `AddRedirect`, `UpdateRedirect`, `DeleteRedirect` and `RedirectTarget` on `*seo.Module` in a module in the client's repo (M): manage redirects from Go with the same checks as the Redirects screen (a refusal is a `module.ValidationError`, a missing redirect `seo.ErrRedirectNotFound`; `RedirectTarget` reads one back); every write announces the change (and empties the site's render cache, so write only what changed).

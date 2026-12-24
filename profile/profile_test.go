@@ -187,6 +187,14 @@ func (e env) publisher(t *testing.T, path string) map[string]any {
 	for _, n := range ld.Graph {
 		if n["@type"] == "WebSite" {
 			pub, _ := n["publisher"].(map[string]any)
+			// An organization's publisher is a node of its own; the WebSite holds its @id.
+			if id, ok := pub["@id"].(string); ok && len(pub) == 1 {
+				for _, o := range ld.Graph {
+					if o["@id"] == id && o["@type"] != "WebSite" {
+						return o
+					}
+				}
+			}
 			return pub
 		}
 	}
