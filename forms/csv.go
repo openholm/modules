@@ -78,21 +78,48 @@ func csvColumns(forms []Form, rows [][]Value, locale string) []column {
 // plainNumber is a number or a phone number: a sign before it calls no function, so it needs no guard.
 var plainNumber = regexp.MustCompile(`^[+-]?[0-9][0-9 ().\-/]*$`)
 
-// guardCell keeps a spreadsheet from reading a cell as a formula (CSV injection): a leading apostrophe before =, @,
-// a tab or a carriage return, and before + or - unless the cell is a plain number or phone number.
+// cellBreaks are where a spreadsheet may start a cell inside a value: either separator and the line breaks. Excel
+// honours a quote only at the start of a cell, so a file read with the other separator is split there.
+const cellBreaks = ",;\t\n\r"
+
+// guardCell keeps a spreadsheet from reading a cell as a formula (CSV injection). A leading apostrophe goes before
+// =, @, a tab or a carriage return at the start, and before + or - unless what follows is a plain number or phone
+// number. The same goes inside the value after a separator or a line break (past spaces and quotes), where a
+// spreadsheet that split the file on the other separator would start a cell.
 func guardCell(s string) string {
-	if s == "" {
-		return s
-	}
-	switch s[0] {
-	case '=', '@', '\t', '\r':
-		return "'" + s
-	case '+', '-':
-		if !plainNumber.MatchString(s) {
-			return "'" + s
+	var b strings.Builder
+	start, first := true, true // a cell may start here; and here is the start of the value
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if start && c != ' ' && c != '"' {
+			if needsGuard(s[i:], first) {
+				b.WriteByte('\'')
+			}
+			start, first = false, false
+		}
+		b.WriteByte(c)
+		if strings.IndexByte(cellBreaks, c) >= 0 {
+			start, first = true, false
 		}
 	}
-	return s
+	return b.String()
+}
+
+// needsGuard reports whether a cell starting with piece would be read as a formula; first is the start of the value,
+// where a tab or a carriage return also counts.
+func needsGuard(piece string, first bool) bool {
+	switch piece[0] {
+	case '=', '@':
+		return true
+	case '\t', '\r':
+		return first
+	case '+', '-':
+		if k := strings.IndexAny(piece, cellBreaks); k >= 0 {
+			piece = piece[:k]
+		}
+		return !plainNumber.MatchString(piece)
+	}
+	return false
 }
 
 // fileSlug is a form name for a file name: lower-case letters and digits, other runs as one dash, at most 40

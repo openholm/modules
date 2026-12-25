@@ -174,9 +174,31 @@ func TestCSVQuotesEveryCell(t *testing.T) {
 	e.insert(t, e.site.ID, contact.ID, "inbox", "2026-11-02T10:00:00.000Z", "", vals("x;=1+1", "a,=2+2", "x\n=3+3"))
 	for _, sep := range []string{"comma", "semicolon"} {
 		body := strings.TrimPrefix(admin("GET", e.mp("/messages.csv?sep="+sep), nil).Body.String(), bom)
-		for _, want := range []string{`"x;=1+1"`, `"a,=2+2"`, "\"x\n=3+3\"", `"Contact"`, `"Date (UTC)"`} {
+		for _, want := range []string{`"x;'=1+1"`, `"a,'=2+2"`, "\"x\n'=3+3\"", `"Contact"`, `"Date (UTC)"`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("sep=%s: no %q in\n%s", sep, want, body)
+			}
+		}
+	}
+}
+
+// Opened with the other separator (the wrong variant picked, or Excel guessing), quotes may not hold, yet no cell
+// starts a formula.
+func TestCSVOtherSeparatorStartsNoFormula(t *testing.T) {
+	e := newEnv(t)
+	admin := e.adminAs(t, "admin")
+	contact := e.create(t, admin, "Contact", "contact")
+	e.insert(t, e.site.ID, contact.ID, "inbox", "2026-11-02T10:00:00.000Z", "",
+		vals("x;=HYPERLINK(\"http://e.test\")", "a,@SUM(A1)", "line\n-2+3\r\n+cmd|' /C calc'!A0"))
+	for sep, other := range map[string]rune{"comma": ';', "semicolon": ','} {
+		body := strings.TrimPrefix(admin("GET", e.mp("/messages.csv?sep="+sep), nil).Body.String(), bom)
+		// Excel takes a quote only at the start of a cell: split on the other separator and on line breaks alone.
+		for _, line := range strings.FieldsFunc(body, func(r rune) bool { return r == '\n' || r == '\r' }) {
+			for _, cell := range strings.Split(line, string(other)) {
+				c := strings.TrimLeft(cell, " \"")
+				if c != "" && strings.ContainsRune("=+-@", rune(c[0])) {
+					t.Errorf("sep=%s read with %q: a cell starts a formula: %q", sep, other, cell)
+				}
 			}
 		}
 	}

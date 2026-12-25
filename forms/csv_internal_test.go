@@ -21,6 +21,15 @@ func TestGuardCell(t *testing.T) {
 		"Hello":               "Hello",
 		"":                    "",
 		"Ім’я = value":        "Ім’я = value",
+		// After a separator or a line break: a spreadsheet splitting on the other separator starts a cell there.
+		"x;=1+1":                     "x;'=1+1",
+		"a, @SUM(A1)":                "a, '@SUM(A1)",
+		"x\n=HYPERLINK(\"u\")":       "x\n'=HYPERLINK(\"u\")",
+		"Hi,\r\n- item":              "Hi,\r\n'- item",
+		"a;\"=1":                     "a;\"'=1",
+		"Call me, +380 50 123 45 67": "Call me, +380 50 123 45 67",
+		"a; -5; b":                   "a; -5; b",
+		"=1;=2":                      "'=1;'=2",
 	} {
 		if got := guardCell(in); got != want {
 			t.Errorf("guardCell(%q) = %q, want %q", in, got, want)
