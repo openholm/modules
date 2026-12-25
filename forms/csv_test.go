@@ -164,3 +164,20 @@ func TestCSVOtherSite(t *testing.T) {
 		t.Errorf("site Q exports P's messages: %q", got)
 	}
 }
+
+// A spreadsheet may split a file on the other separator (Excel with European settings splits on ";"): every cell is
+// quoted, so no part of a value can start a cell of its own.
+func TestCSVQuotesEveryCell(t *testing.T) {
+	e := newEnv(t)
+	admin := e.adminAs(t, "admin")
+	contact := e.create(t, admin, "Contact", "contact")
+	e.insert(t, e.site.ID, contact.ID, "inbox", "2026-11-02T10:00:00.000Z", "", vals("x;=1+1", "a,=2+2", "x\n=3+3"))
+	for _, sep := range []string{"comma", "semicolon"} {
+		body := strings.TrimPrefix(admin("GET", e.mp("/messages.csv?sep="+sep), nil).Body.String(), bom)
+		for _, want := range []string{`"x;=1+1"`, `"a,=2+2"`, "\"x\n=3+3\"", `"Contact"`, `"Date (UTC)"`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("sep=%s: no %q in\n%s", sep, want, body)
+			}
+		}
+	}
+}

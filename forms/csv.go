@@ -1,9 +1,9 @@
 package forms
 
 import (
+	"bufio"
 	"cmp"
 	"context"
-	"encoding/csv"
 	"fmt"
 	"io"
 	"maps"
@@ -216,23 +216,22 @@ func (m *Module) exportCSV(ctx context.Context, st site.Site, folder string, for
 	return csvExport{name: fmt.Sprintf("%s-%s-%s-%s.csv", cmp.Or(st.PrimaryHost, st.Host), folder, what, day), records: records}, nil
 }
 
-// writeCSV writes records with the BOM Excel needs to read UTF-8, CRLF line ends and every cell guarded.
+// writeCSV writes records with the BOM Excel needs to read UTF-8 and CRLF line ends. Every cell is guarded and quoted,
+// whatever the separator: a spreadsheet that splits on the other one (Excel with European settings splits on ";")
+// still cannot cut a value into a cell of its own that starts a formula.
 func writeCSV(w io.Writer, records [][]string, comma rune) error {
-	if _, err := io.WriteString(w, csvBOM); err != nil {
-		return err
-	}
-	cw := csv.NewWriter(w)
-	cw.Comma = comma
-	cw.UseCRLF = true
+	bw := bufio.NewWriter(w)
+	bw.WriteString(csvBOM)
 	for _, r := range records {
-		out := make([]string, len(r))
 		for i, cell := range r {
-			out[i] = guardCell(cell)
+			if i > 0 {
+				bw.WriteRune(comma)
+			}
+			bw.WriteByte('"')
+			bw.WriteString(strings.ReplaceAll(guardCell(cell), `"`, `""`))
+			bw.WriteByte('"')
 		}
-		if err := cw.Write(out); err != nil {
-			return err
-		}
+		bw.WriteString("\r\n")
 	}
-	cw.Flush()
-	return cw.Error()
+	return bw.Flush()
 }
