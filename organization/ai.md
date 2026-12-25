@@ -11,8 +11,8 @@ page.
 ## Gives
 - Site settings in the admin, under their own permission (a manager can edit opening hours without the other site
   settings): type of business, legal name, company and VAT numbers, price range, phones, e-mail, area served, and up
-  to 20 locations, each with an address, coordinates, a map link, phones, e-mail, opening hours (several ranges a day,
-  past midnight) and exceptions (holidays, other hours). Texts per language.
+  to 20 locations, each with an address, coordinates, a map link, phones, e-mail, opening hours (a week grid in the
+  admin, one or two ranges a day, past midnight) and exceptions (holidays, other hours). Texts per language.
 - The `seo` module adds them to the site's JSON-LD: one location makes the publisher a LocalBusiness of the chosen type
   (Restaurant, Dentist, Shop…) with its address and opening hours; two or more add a LocalBusiness per location that
   belongs to the organization. Past exceptions leave the site by themselves, within an hour after midnight.
