@@ -19,6 +19,7 @@ import (
 
 	"openholm.com/core/adminapi"
 	"openholm.com/core/auth"
+	"openholm.com/core/media"
 	"openholm.com/core/site"
 )
 
@@ -511,6 +512,29 @@ func (m *Module) registerInbox(api huma.API) {
 			return nil, messageNotFound()
 		}
 		return nil, nil
+	})
+
+	adminapi.Register(api, access, huma.Operation{
+		OperationID: "forms-messages-csv", Method: http.MethodGet, Path: base + "/messages.csv", Tags: tags,
+		Summary: "Every message of a folder as a CSV file (UTF-8 with BOM), newest first; marks nothing read",
+	}, func(ctx context.Context, in *csvIn) (*huma.StreamResponse, error) {
+		s, _ := adminapi.SiteFrom(ctx)
+		x, err := m.exportCSV(ctx, s, in.Folder, in.Form)
+		if err != nil {
+			return nil, adminapi.Internal(ctx, "export messages", err)
+		}
+		comma := ','
+		if in.Sep == "semicolon" {
+			comma = ';'
+		}
+		return &huma.StreamResponse{Body: func(hc huma.Context) {
+			hc.SetHeader("Content-Type", "text/csv; charset=utf-8")
+			hc.SetHeader("Content-Disposition", media.ContentDisposition("attachment", x.name))
+			if err := writeCSV(hc.BodyWriter(), x.records, comma); err != nil {
+				// The answer has started: the file ends short.
+				slog.ErrorContext(ctx, "forms: send export", "err", err)
+			}
+		}}, nil
 	})
 
 	adminapi.Register(api, access, huma.Operation{

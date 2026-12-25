@@ -18,7 +18,9 @@ Inbox and the team gets an e-mail or a Telegram message.
 - Built-in anti-spam without a CAPTCHA: a hidden field, a minimum fill time, a link count and a rate limit per sender
   address. Spam goes to a Spam folder, is kept 30 days and never notifies; a flood is refused.
 - One Inbox per site with messages grouped by form: unread count, read and unread, Spam, a private note, delete,
-  and "Reply" that opens the editor's mail app.
+  and "Reply" that opens the editor's mail app. "Empty spam" clears the Spam folder of the site or of one form.
+- Export of a folder (all forms or one) as a CSV file for a spreadsheet or a CRM: one column per field, dates in the
+  site's time zone, comma-separated or semicolon-separated for Excel with European regional settings.
 - Notifications per form to up to 5 e-mail addresses and one Telegram chat, sent in the background with retries; the
   delivery state shows on each message, and a test send checks the setup.
 - Old messages stay readable after fields are renamed or removed. Messages store no IP address or browser data; the
@@ -30,7 +32,7 @@ Inbox and the team gets an e-mail or a Telegram message.
 - No multi-step forms, conditional fields, calculated fields or payments.
 - No confirmation e-mail to the visitor; notifications go to the team only.
 - No replying from the admin; replies go from the editor's own mail app.
-- No CSV export, no webhooks, no CRM: messages stay in Openholm unless a module forwards them.
+- No webhooks, no CRM: messages leave Openholm only as a CSV export or through a module that forwards them.
 - No CAPTCHA services; the anti-spam rules are fixed, not configurable.
 - No statuses, assignees or archive for messages; no history of form changes (a saved form is live at once).
 - E-mail needs SMTP and Telegram needs a bot set up once for the installation.
