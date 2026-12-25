@@ -400,6 +400,35 @@ func (m *Module) deleteMessage(ctx context.Context, siteID, id int64) (bool, err
 	return n > 0, nil
 }
 
+// emptySpam deletes the Spam folder of the site, or of form formID when it is not 0, with its notification records.
+func (m *Module) emptySpam(ctx context.Context, siteID, formID int64) (int, error) {
+	q := `DELETE FROM forms_submissions WHERE site_id = ? AND folder = 'spam'`
+	args := []any{siteID}
+	if formID != 0 {
+		q += ` AND form_id = ?`
+		args = append(args, formID)
+	}
+	res, err := m.db.ExecContext(ctx, q, args...)
+	if err != nil {
+		return 0, fmt.Errorf("forms: empty spam: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
+}
+
+type emptySpamIn struct {
+	Site int64 `path:"site"`
+	Body struct {
+		Form int64 `json:"form" minimum:"0" doc:"Only the spam of this form; 0 is every form of the site"`
+	}
+}
+
+type emptySpamOut struct {
+	Body struct {
+		Deleted int `json:"deleted" doc:"How many messages were deleted"`
+	}
+}
+
 // registerInbox adds the Inbox operations; none is open to access tokens.
 func (m *Module) registerInbox(api huma.API) {
 	access := adminapi.Access{SitePerm: permInbox, Token: adminapi.TokenNever}
@@ -482,6 +511,20 @@ func (m *Module) registerInbox(api huma.API) {
 			return nil, messageNotFound()
 		}
 		return nil, nil
+	})
+
+	adminapi.Register(api, access, huma.Operation{
+		OperationID: "forms-spam-empty", Method: http.MethodPost, Path: base + "/spam/empty", Tags: tags,
+		Summary: "Delete the spam of the site, or of one form, for good", DefaultStatus: http.StatusOK,
+	}, func(ctx context.Context, in *emptySpamIn) (*emptySpamOut, error) {
+		s, _ := adminapi.SiteFrom(ctx)
+		n, err := m.emptySpam(ctx, s.ID, in.Body.Form)
+		if err != nil {
+			return nil, adminapi.Internal(ctx, "empty spam", err)
+		}
+		out := &emptySpamOut{}
+		out.Body.Deleted = n
+		return out, nil
 	})
 }
 
