@@ -71,7 +71,7 @@ func (m *Module) Info() module.Info {
 func (m *Module) Register(r module.Registrar) error {
 	m.r, m.db, m.sites = r, r.DB(), r.Sites()
 	r.Migrations(migrations.FS)
-	r.Permission(module.Permission{ID: permRedirects, Label: "Manage redirects", Group: "Site", Defaults: []string{"editor"}})
+	r.Permission(module.Permission{ID: permRedirects, Label: "Manage redirects", Group: "Site", Defaults: []string{"editor", "site_owner"}})
 	// In the Site search section, after the SEO defaults (25).
 	r.AdminMenu(module.MenuItem{Section: module.SectionSiteSearch, ID: "redirects", Label: "Redirects", Route: "/settings/redirects", Perm: permRedirects, Order: 27})
 	// After the former page addresses (pages, order 10): a live page and slug history win.

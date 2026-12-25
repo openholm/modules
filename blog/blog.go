@@ -120,19 +120,19 @@ func (m *Module) Register(r module.Registrar) error {
 		return err
 	}
 	for _, p := range []module.Permission{
-		{ID: permCreate, Label: "Create posts", Group: "Blog", Defaults: []string{"editor", "author"}},
-		{ID: permEdit, Label: "Edit posts", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permEditOwn, Label: "Edit own posts", Group: "Blog", Defaults: []string{"author"}},
-		{ID: permPublish, Label: "Publish posts", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permDelete, Label: "Delete posts", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permTermsCreate, Label: "Create tags and categories", Group: "Blog", Defaults: []string{"editor", "author"}},
-		{ID: permTermsEdit, Label: "Edit tags and categories", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permTermsPublish, Label: "Publish tags and categories", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permTermsDelete, Label: "Delete tags and categories", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permAuthorsCreate, Label: "Create authors", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permAuthorsEdit, Label: "Edit authors", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permAuthorsPub, Label: "Publish authors", Group: "Blog", Defaults: []string{"editor"}},
-		{ID: permAuthorsDelete, Label: "Delete authors", Group: "Blog", Defaults: []string{"editor"}},
+		{ID: permCreate, Label: "Create posts", Group: "Blog", Defaults: []string{"editor", "author", "site_owner"}},
+		{ID: permEdit, Label: "Edit posts", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permEditOwn, Label: "Edit own posts", Group: "Blog", Defaults: []string{"author", "site_owner"}},
+		{ID: permPublish, Label: "Publish posts", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permDelete, Label: "Delete posts", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permTermsCreate, Label: "Create tags and categories", Group: "Blog", Defaults: []string{"editor", "author", "site_owner"}},
+		{ID: permTermsEdit, Label: "Edit tags and categories", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permTermsPublish, Label: "Publish tags and categories", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permTermsDelete, Label: "Delete tags and categories", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permAuthorsCreate, Label: "Create authors", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permAuthorsEdit, Label: "Edit authors", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permAuthorsPub, Label: "Publish authors", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
+		{ID: permAuthorsDelete, Label: "Delete authors", Group: "Blog", Defaults: []string{"editor", "site_owner"}},
 	} {
 		r.Permission(p)
 	}

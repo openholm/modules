@@ -66,8 +66,8 @@ func (m *Module) Register(r module.Registrar) error {
 	m.store = NewStore(m.db)
 	m.guard = NewGuard(m.db, m.tokenKey)
 	r.Migrations(migrations.FS)
-	r.Permission(module.Permission{ID: permManage, Label: "Build forms and set who gets notified", Group: "Forms"})
-	r.Permission(module.Permission{ID: permInbox, Label: "Read and sort form messages", Group: "Forms"})
+	r.Permission(module.Permission{ID: permManage, Label: "Build forms and set who gets notified", Group: "Forms", Defaults: []string{"site_owner"}})
+	r.Permission(module.Permission{ID: permInbox, Label: "Read and sort form messages", Group: "Forms", Defaults: []string{"site_owner"}})
 	// In Messages: Inbox, then Forms.
 	r.AdminMenu(module.MenuItem{Section: module.SectionMessages, ID: "inbox", Label: "Inbox", Route: "/inbox", Perm: permInbox, Order: 55})
 	// Forms are set up rarely: they live in the site's settings, next to Contact (Contact 20, Languages 30).

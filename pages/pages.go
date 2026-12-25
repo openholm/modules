@@ -93,11 +93,11 @@ func (m *Module) Register(r module.Registrar) error {
 		return err
 	}
 	for _, p := range []module.Permission{
-		{ID: permCreate, Label: "Create pages", Group: "Pages", Defaults: []string{"editor", "author"}},
-		{ID: permEdit, Label: "Edit pages", Group: "Pages", Defaults: []string{"editor"}},
-		{ID: permEditOwn, Label: "Edit own pages", Group: "Pages", Defaults: []string{"author"}},
-		{ID: permPublish, Label: "Publish pages", Group: "Pages", Defaults: []string{"editor"}},
-		{ID: permDelete, Label: "Delete pages", Group: "Pages", Defaults: []string{"editor"}},
+		{ID: permCreate, Label: "Create pages", Group: "Pages", Defaults: []string{"editor", "author", "site_owner"}},
+		{ID: permEdit, Label: "Edit pages", Group: "Pages", Defaults: []string{"editor", "site_owner"}},
+		{ID: permEditOwn, Label: "Edit own pages", Group: "Pages", Defaults: []string{"author", "site_owner"}},
+		{ID: permPublish, Label: "Publish pages", Group: "Pages", Defaults: []string{"editor", "site_owner"}},
+		{ID: permDelete, Label: "Delete pages", Group: "Pages", Defaults: []string{"editor", "site_owner"}},
 	} {
 		r.Permission(p)
 	}

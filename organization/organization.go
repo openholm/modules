@@ -53,7 +53,7 @@ func (m *Module) Info() module.Info {
 // Register implements module.Module.
 func (m *Module) Register(r module.Registrar) error {
 	m.r = r
-	r.Permission(module.Permission{ID: permManage, Label: "Edit business details, locations and opening hours", Group: "Organization"})
+	r.Permission(module.Permission{ID: permManage, Label: "Edit business details, locations and opening hours", Group: "Organization", Defaults: []string{"site_owner"}})
 	// In the site's general settings, after Contact and social (20).
 	r.Settings(module.SettingsGroup{
 		ID: "organization", Label: "Organization", Perm: permManage, Order: 22, Section: module.SectionSiteGeneral,

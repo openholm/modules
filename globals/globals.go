@@ -97,10 +97,10 @@ func (m *Module) Register(r module.Registrar) error {
 		return err
 	}
 	for _, p := range []module.Permission{
-		{ID: permCreate, Label: "Create global blocks", Group: "Global blocks", Defaults: []string{"editor"}},
-		{ID: permEdit, Label: "Edit global blocks", Group: "Global blocks", Defaults: []string{"editor"}},
-		{ID: permPublish, Label: "Publish global blocks", Group: "Global blocks", Defaults: []string{"editor"}},
-		{ID: permDelete, Label: "Delete global blocks", Group: "Global blocks", Defaults: []string{"editor"}},
+		{ID: permCreate, Label: "Create global blocks", Group: "Global blocks", Defaults: []string{"editor", "site_owner"}},
+		{ID: permEdit, Label: "Edit global blocks", Group: "Global blocks", Defaults: []string{"editor", "site_owner"}},
+		{ID: permPublish, Label: "Publish global blocks", Group: "Global blocks", Defaults: []string{"editor", "site_owner"}},
+		{ID: permDelete, Label: "Delete global blocks", Group: "Global blocks", Defaults: []string{"editor", "site_owner"}},
 	} {
 		r.Permission(p)
 	}
