@@ -1,7 +1,7 @@
 import type { WidgetProps } from "@openholm/admin-sdk";
 import { Button, Checkbox, control, IconButton, InlineAlert, t } from "@openholm/admin-sdk";
 import { Copy, Plus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import styles from "./hours.module.css";
 import type { Day, Range, Row, Week } from "./week";
 import { DAYS, rowDays, splitForBreak, toRows, toWeek } from "./week";
@@ -14,13 +14,12 @@ const WEEKDAYS: Day[] = ["tu", "we", "th", "fr"];
 // break. It writes the stored rows ({days, opens, closes}), grouping days with equal hours; hours the grid cannot show
 // stay with the core's rows editor, untouched.
 export function Hours({ value, onChange, errors, id, label, readOnly, generic }: WidgetProps<Row[]>) {
-  // The rows this widget wrote last: while the form hands them back, the grid keeps its own state (a half-typed time
-  // is not a valid row, yet stays where it was typed).
-  const written = useRef<Row[] | undefined>(undefined);
+  // The grid and the rows it stands for. While the form hands back the rows written last, the grid keeps its own state
+  // (a half-typed time is not a valid row, yet stays where it was typed).
   const [state, setState] = useState(() => ({ source: value, week: toWeek(value) }));
   let week = state.week;
-  if (value !== state.source && value !== written.current) {
-    // A value from elsewhere (discard, undo, a reload): read it afresh.
+  if (value !== state.source) {
+    // A value from elsewhere (discard, undo, redo, a reload): read it afresh.
     week = toWeek(value);
     setState({ source: value, week });
   }
@@ -36,7 +35,6 @@ export function Hours({ value, onChange, errors, id, label, readOnly, generic }:
 
   const change = (next: Week) => {
     const rows = toRows(next);
-    written.current = rows;
     setState({ source: rows, week: next });
     onChange(rows);
   };

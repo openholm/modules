@@ -13,7 +13,6 @@
   "organization.hours.dayName.fr": "Friday",
   "organization.hours.dayName.sa": "Saturday",
   "organization.hours.dayName.su": "Sunday",
-  "organization.hours.open": "Open on {day}",
   "organization.hours.closed": "Closed",
   "organization.hours.opens": "{day} opens",
   "organization.hours.closes": "{day} closes",

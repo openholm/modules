@@ -1,5 +1,5 @@
 import type { WidgetProps } from "@openholm/admin-sdk";
-import { fireEvent, renderExtension, screen, within } from "@openholm/admin-sdk/test";
+import { act, fireEvent, renderExtension, screen, within } from "@openholm/admin-sdk/test";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import strings from "../../strings/en.json";
@@ -90,6 +90,28 @@ describe("hours widget", () => {
       { days: ["mo", "tu", "we", "th"], opens: "09:00", closes: "18:00" },
       { days: ["fr"], opens: "09:00", closes: "16:00" },
     ]);
+  });
+
+  it("follows the form through undo and redo", () => {
+    let set: (v: Row[]) => void = () => {};
+    let last: Row[] = [weekdays];
+    function Form() {
+      const [value, setValue] = useState<Row[]>([weekdays]);
+      set = setValue;
+      last = value;
+      return (
+        <Hours value={value} onChange={setValue} schema={{ type: "array" }} id="hours" label="Opening hours" readOnly={false} errors={{}} lang="en" generic={() => null} />
+      );
+    }
+    renderExtension(<Form />, { manifest: { strings } });
+    const before = last;
+    const friday = () => (screen.getByLabelText("Friday closes") as HTMLInputElement).value;
+    fireEvent.change(screen.getByLabelText("Friday closes"), { target: { value: "16:00" } });
+    const after = last;
+    act(() => set(before));
+    expect(friday()).toBe("18:00");
+    act(() => set(after));
+    expect(friday()).toBe("16:00");
   });
 
   it("copies Monday to the weekdays", () => {
