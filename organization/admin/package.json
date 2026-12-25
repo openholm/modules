@@ -1,0 +1,6 @@
+{
+  "name": "openholm-organization-admin",
+  "private": true,
+  "type": "module",
+  "description": "The organization module's admin extension: the opening-hours widget. scripts/admin.sh builds and tests it with the toolchain of the core checkout beside this repo (../core); it has no npm packages of its own."
+}

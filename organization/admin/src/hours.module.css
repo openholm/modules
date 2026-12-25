@@ -1,0 +1,67 @@
+/* The week grid of the opening-hours widget: one row per day, like the rows of a repeater card. */
+.week {
+  border: var(--openholm-border-hairline) solid var(--openholm-color-line);
+  border-radius: var(--openholm-radius-lg);
+  background: var(--openholm-color-surface);
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--openholm-space-4) var(--openholm-space-12);
+  min-height: 48px;
+  padding: var(--openholm-space-6) var(--openholm-space-12);
+}
+
+.day + .day {
+  border-top: var(--openholm-border-hairline) solid var(--openholm-color-line);
+}
+
+.ranges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openholm-space-8);
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: var(--openholm-space-6);
+}
+
+.time {
+  width: 76px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash {
+  color: var(--openholm-color-text-3);
+}
+
+.closed {
+  font-size: var(--openholm-font-size-13);
+  color: var(--openholm-color-text-3);
+}
+
+.error {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--openholm-type-meta-size);
+  line-height: var(--openholm-type-meta-lh);
+  color: var(--openholm-color-error);
+}
+
+.actions {
+  display: flex;
+  padding: var(--openholm-space-8) var(--openholm-space-12);
+  border-top: var(--openholm-border-hairline) solid var(--openholm-color-line);
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openholm-space-8);
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "../../../core/admin/sdk/tsconfig.base.json",
+  "include": ["src"]
+}

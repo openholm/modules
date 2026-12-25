@@ -44,9 +44,9 @@ func New(c *content.Module) *Module { return &Module{content: c} }
 // Info implements module.Module. Bump Version by hand with a public change.
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: "organization", Version: "0.1.0",
+		Name: "organization", Version: "0.1.1",
 		Description: "Business details, locations and opening hours for search engines and the theme",
-		Requires:    map[string]string{"seo": ">=0.1.14", "blocks": ">=0.2.13", "content": ">=0.2.14"},
+		Requires:    map[string]string{"seo": ">=0.1.14", "blocks": ">=0.2.13", "content": ">=0.2.14", "admin-sdk": "^0.1"},
 	}
 }
 
@@ -59,6 +59,16 @@ func (m *Module) Register(r module.Registrar) error {
 		ID: "organization", Label: "Organization", Perm: permManage, Order: 22, Section: module.SectionSiteGeneral,
 		Schema: settingsSchema(), Check: check,
 	})
+	dist, err := adminFiles()
+	if err != nil {
+		return err
+	}
+	r.AdminExtension(dist, "src/index.tsx")
+	strs, err := fs.Sub(stringFiles, "strings")
+	if err != nil {
+		return err
+	}
+	r.Strings(strs)
 	pub, err := fs.Sub(publicFiles, "i18n")
 	if err != nil {
 		return err

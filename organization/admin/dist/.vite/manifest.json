@@ -1,0 +1,11 @@
+{
+  "src/index.tsx": {
+    "file": "assets/index-BckD5jUJ.js",
+    "name": "index",
+    "src": "src/index.tsx",
+    "isEntry": true,
+    "css": [
+      "assets/index-QjpVs4GY.css"
+    ]
+  }
+}

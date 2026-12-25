@@ -202,7 +202,8 @@ func location() obj {
 			{"phones", phones()},
 			{"email", email("Empty: the business e-mail")},
 			{"hours", obj{"type": "array", "title": "Opening hours", "maxItems": 14, "default": []any{}, "x-openholm-add": "Add hours",
-				"description": "Days in no row are closed. Two rows for one day: a break.", "items": hoursRow()}},
+				"x-openholm-widget": "organization.hours",
+				"description":       "Days in no row are closed. Two rows for one day: a break.", "items": hoursRow()}},
 			{"exceptions", obj{"type": "array", "title": "Exceptions", "maxItems": 30, "default": []any{}, "x-openholm-add": "Add an exception",
 				"description": "Holidays and other days with other hours. Past ones leave the site by themselves.", "items": exception()}},
 		}}
