@@ -75,8 +75,9 @@ func csvColumns(forms []Form, rows [][]Value, locale string) []column {
 	return cols
 }
 
-// plainNumber is a number or a phone number: a sign before it calls no function, so it needs no guard.
-var plainNumber = regexp.MustCompile(`^[+-]?[0-9][0-9 ().\-/]*$`)
+// plainNumber is a number or a phone number written with spaces: a sign before it makes neither a function call nor
+// a sum (a dash or a slash after a digit would: "+1-555-123" reads as a subtraction), so it needs no guard.
+var plainNumber = regexp.MustCompile(`^[+-]?[0-9][0-9 ().]*$`)
 
 // cellBreaks are where a spreadsheet may start a cell inside a value: either separator and the line breaks. Excel
 // honours a quote only at the start of a cell, so a file read with the other separator is split there.
