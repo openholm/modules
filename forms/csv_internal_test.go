@@ -28,8 +28,12 @@ func TestGuardCell(t *testing.T) {
 		"Hi,\r\n- item":              "Hi,\r\n'- item",
 		"a;\"=1":                     "a;\"'=1",
 		"Call me, +380 50 123 45 67": "Call me, +380 50 123 45 67",
-		"a; -5; b":                   "a; -5; b",
-		"=1;=2":                      "'=1;'=2",
+		"a; -5; b":                   "a; '-5; b",
+		// A line break inside a formula is only white space: what follows the number counts too.
+		"+1\n*HYPERLINK(\"u\")":   "'+1\n*HYPERLINK(\"u\")",
+		"-1\n*cmd|' /C calc'!A0":  "'-1\n*cmd|' /C calc'!A0",
+		"x;+1\n*HYPERLINK(\"u\")": "x;'+1\n*HYPERLINK(\"u\")",
+		"=1;=2":                   "'=1;'=2",
 	} {
 		if got := guardCell(in); got != want {
 			t.Errorf("guardCell(%q) = %q, want %q", in, got, want)

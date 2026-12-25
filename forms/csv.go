@@ -83,8 +83,8 @@ var plainNumber = regexp.MustCompile(`^[+-]?[0-9][0-9 ().\-/]*$`)
 const cellBreaks = ",;\t\n\r"
 
 // guardCell keeps a spreadsheet from reading a cell as a formula (CSV injection). A leading apostrophe goes before
-// =, @, a tab or a carriage return at the start, and before + or - unless what follows is a plain number or phone
-// number. The same goes inside the value after a separator or a line break (past spaces and quotes), where a
+// =, @, a tab or a carriage return at the start, and before + or - unless the rest of the value is a plain number or
+// phone number. The same goes inside the value after a separator or a line break (past spaces and quotes), where a
 // spreadsheet that split the file on the other separator would start a cell.
 func guardCell(s string) string {
 	var b strings.Builder
@@ -114,9 +114,7 @@ func needsGuard(piece string, first bool) bool {
 	case '\t', '\r':
 		return first
 	case '+', '-':
-		if k := strings.IndexAny(piece, cellBreaks); k >= 0 {
-			piece = piece[:k]
-		}
+		// The rest of the value, not the piece up to the next break: a line break inside a formula is white space.
 		return !plainNumber.MatchString(piece)
 	}
 	return false
