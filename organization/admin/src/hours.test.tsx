@@ -72,6 +72,15 @@ describe("hours widget", () => {
     expect(changes).toHaveBeenLastCalledWith([{ days: ["mo", "tu", "we", "th", "fr"], opens: "09:00", closes: "18:00" }]);
   });
 
+  it("puts a break inside a short day's own hours", () => {
+    const changes = render([{ days: ["sa"], opens: "09:00", closes: "12:00" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Add a break on Saturday" }));
+    expect(changes).toHaveBeenLastCalledWith([
+      { days: ["sa"], opens: "09:00", closes: "10:30" },
+      { days: ["sa"], opens: "10:30", closes: "12:00" },
+    ]);
+  });
+
   it("edits a time and keeps the grid while a time is half typed", () => {
     const changes = render([weekdays]);
     fireEvent.change(screen.getByLabelText("Friday closes"), { target: { value: "1" } });

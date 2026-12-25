@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Row } from "./week";
-import { emptyWeek, rowDays, toRows, toWeek } from "./week";
+import { emptyWeek, rowDays, splitForBreak, toRows, toWeek } from "./week";
 
 const weekdays = ["mo", "tu", "we", "th", "fr"] as const;
 
@@ -91,5 +91,41 @@ describe("week", () => {
     expect(rowDays(canonical[1]![1], 2)).toEqual(["we"]);
     expect(rowDays(canonical[1]![1], 0)).toEqual(["mo", "tu", "th", "fr"]);
     expect(rowDays(canonical[1]![1], 9)).toEqual([]);
+  });
+
+  it("splits a day for a break at 13:00–14:00 when the day spans it", () => {
+    expect(splitForBreak({ opens: "09:00", closes: "18:00" })).toEqual([
+      { opens: "09:00", closes: "13:00" },
+      { opens: "14:00", closes: "18:00" },
+    ]);
+  });
+
+  it("splits any other day in its middle, inside its own hours", () => {
+    expect(splitForBreak({ opens: "09:00", closes: "12:00" })).toEqual([
+      { opens: "09:00", closes: "10:30" },
+      { opens: "10:30", closes: "12:00" },
+    ]);
+    expect(splitForBreak({ opens: "15:00", closes: "23:00" })).toEqual([
+      { opens: "15:00", closes: "19:00" },
+      { opens: "19:00", closes: "23:00" },
+    ]);
+    expect(splitForBreak({ opens: "13:30", closes: "14:30" })).toEqual([
+      { opens: "13:30", closes: "14:00" },
+      { opens: "14:00", closes: "14:30" },
+    ]);
+  });
+
+  it("splits a day past midnight across midnight", () => {
+    expect(splitForBreak({ opens: "22:00", closes: "02:00" })).toEqual([
+      { opens: "22:00", closes: "00:00" },
+      { opens: "00:00", closes: "02:00" },
+    ]);
+  });
+
+  it("adds an empty second range when the day's times are not HH:mm yet", () => {
+    expect(splitForBreak({ opens: "9", closes: "18:00" })).toEqual([
+      { opens: "9", closes: "18:00" },
+      { opens: "", closes: "" },
+    ]);
   });
 });

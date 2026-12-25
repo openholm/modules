@@ -4,12 +4,10 @@ import { Copy, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import styles from "./hours.module.css";
 import type { Day, Range, Row, Week } from "./week";
-import { DAYS, rowDays, toRows, toWeek } from "./week";
+import { DAYS, rowDays, splitForBreak, toRows, toWeek } from "./week";
 
-// The hours a day gets when it opens, and the two ranges a break splits them into: the schema's defaults.
+// The hours a day gets when it opens: the schema's defaults.
 const USUAL: Range = { opens: "09:00", closes: "18:00" };
-const BEFORE_BREAK = "13:00";
-const AFTER_BREAK = "14:00";
 const WEEKDAYS: Day[] = ["tu", "we", "th", "fr"];
 
 // "x-openholm-widget": "organization.hours": a location's opening hours as a week, one row per day, with an optional
@@ -121,12 +119,7 @@ export function Hours({ value, onChange, errors, id, label, readOnly, generic }:
                         variant="ghost"
                         icon={<Plus size={14} />}
                         aria-label={t("organization.hours.addBreakFor", { day: name })}
-                        onClick={() =>
-                          setDay(d, [
-                            { opens: ranges[0]!.opens, closes: BEFORE_BREAK },
-                            { opens: AFTER_BREAK, closes: ranges[0]!.closes },
-                          ])
-                        }
+                        onClick={() => setDay(d, splitForBreak(ranges[0]!))}
                       >
                         {t("organization.hours.addBreak")}
                       </Button>

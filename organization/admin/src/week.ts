@@ -67,3 +67,28 @@ export function rowDays(rows: unknown, index: number): Day[] {
   const row = Array.isArray(rows) ? (rows[index] as Partial<Row> | undefined) : undefined;
   return Array.isArray(row?.days) ? row.days.filter(isDay) : [];
 }
+
+const DAY = 24 * 60;
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+// The two ranges a break makes of a day's range: 13:00–14:00 off when the day spans it (09:00–18:00 gives 09:00–13:00
+// and 14:00–18:00), else the day split in its middle, so both stay inside its own hours (past midnight too). A range
+// whose times are not HH:mm yet keeps them and gets an empty second range.
+export function splitForBreak(r: Range): [Range, Range] {
+  if (!TIME.test(r.opens) || !TIME.test(r.closes)) return [{ ...r }, { opens: "", closes: "" }];
+  const o = minutes(r.opens);
+  let c = minutes(r.closes);
+  if (c <= o) c += DAY; // past midnight
+  if (o < 13 * 60 && 14 * 60 < c && c <= DAY) {
+    return [
+      { opens: r.opens, closes: "13:00" },
+      { opens: "14:00", closes: r.closes },
+    ];
+  }
+  const mid = clock(o + Math.floor((c - o) / 2));
+  return [
+    { opens: r.opens, closes: mid },
+    { opens: mid, closes: r.closes },
+  ];
+}
