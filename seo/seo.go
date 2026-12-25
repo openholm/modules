@@ -64,7 +64,7 @@ func New(c *content.Module) *Module { return &Module{content: c} }
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "seo", Version: "0.1.14", Description: "Search engine tags, sitemap, robots, llms.txt and redirects", Requires: map[string]string{"content": ">=0.2.13"}}
+	return module.Info{Name: "seo", Version: "0.1.15", Description: "Search engine tags, sitemap, robots, llms.txt and redirects", Requires: map[string]string{"content": ">=0.2.13", "admin-sdk": "^0.1"}}
 }
 
 // Register implements module.Module.
@@ -73,7 +73,17 @@ func (m *Module) Register(r module.Registrar) error {
 	r.Migrations(migrations.FS)
 	r.Permission(module.Permission{ID: permRedirects, Label: "Manage redirects", Group: "Site", Defaults: []string{"editor", "site_owner"}})
 	// In the Site search section, after the SEO defaults (25).
-	r.AdminMenu(module.MenuItem{Section: module.SectionSiteSearch, ID: "redirects", Label: "Redirects", Route: "/settings/redirects", Perm: permRedirects, Order: 27})
+	r.AdminMenu(module.MenuItem{Section: module.SectionSiteSearch, ID: "redirects", Label: "Redirects", Route: "/x/seo/redirects", Screen: "redirects", Perm: permRedirects, Order: 27})
+	dist, err := adminFiles()
+	if err != nil {
+		return err
+	}
+	r.AdminExtension(dist, "src/index.tsx")
+	strs, err := fs.Sub(stringFiles, "strings")
+	if err != nil {
+		return err
+	}
+	r.Strings(strs)
 	// After the former page addresses (pages, order 10): a live page and slug history win.
 	r.Fallback(20, m.redirectFallback)
 	r.LocaleGuard(m.localeGuard)

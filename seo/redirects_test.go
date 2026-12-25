@@ -305,7 +305,8 @@ func TestRedirectOtherSite(t *testing.T) {
 	moved(t, env{app: e.app, host: "o.localhost"}.get("/gone"), "/")
 }
 
-// Settings → Redirects is in the admin menu of whoever may manage redirects (an editor by default).
+// Redirects is in the admin menu of whoever may manage redirects (an editor by default): a screen of the module's
+// admin extension, which the manifest lists with its strings.
 func TestRedirectsMenuItem(t *testing.T) {
 	e := newEnv(t, "head")
 	rec := e.adminAs(t, "editor")("GET", "/manifest", nil)
@@ -315,16 +316,27 @@ func TestRedirectsMenuItem(t *testing.T) {
 	var m struct {
 		Sections []struct {
 			ID    string
-			Items []struct{ ID, Label, Route string }
+			Items []struct{ ID, Label, Route, Screen string }
 		}
+		Extensions map[string]struct {
+			Entry string
+			CSS   []string
+		}
+		Strings map[string]string
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
 		t.Fatal(err)
 	}
+	if ext := m.Extensions["seo"]; !strings.HasPrefix(ext.Entry, "/assets/ext/seo/assets/") || !strings.HasSuffix(ext.Entry, ".js") {
+		t.Errorf("extension = %+v", ext)
+	}
+	if m.Strings["seo.redirects.title"] != "Redirects" {
+		t.Errorf("seo.redirects.title = %q", m.Strings["seo.redirects.title"])
+	}
 	for _, s := range m.Sections {
 		for _, it := range s.Items {
 			if it.ID == "redirects" {
-				if s.ID != "site.search" || it.Label != "Redirects" || it.Route != "/settings/redirects" {
+				if s.ID != "site.search" || it.Label != "Redirects" || it.Route != "/x/seo/redirects" || it.Screen != "redirects" {
 					t.Errorf("item = %s %+v", s.ID, it)
 				}
 				return

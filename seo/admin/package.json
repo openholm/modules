@@ -1,0 +1,6 @@
+{
+  "name": "openholm-seo-admin",
+  "private": true,
+  "type": "module",
+  "description": "The seo module's admin extension: the Redirects screen. scripts/admin.sh builds and tests it with the toolchain of the core checkout beside this repo (../core); it has no npm packages of its own."
+}

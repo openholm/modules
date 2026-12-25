@@ -48,3 +48,28 @@ jobs:
           exit 1
       - run: go test ./...
 
+
+  # The admin extensions (<module>/admin): type check, Vitest and the stale-build check, with the toolchain of the core
+  # at the version go.mod requires, checked out beside this repo as the SDK expects (../core).
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: modules
+      - name: Core version
+        id: core
+        run: echo "ref=$(grep -oE 'openholm.com/core v[^ ]+' modules/go.mod | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: openholm/core
+          ref: ${{ steps.core.outputs.ref }}
+          path: core
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Core admin toolchain
+        working-directory: core/admin
+        run: corepack enable && pnpm install --frozen-lockfile
+      - working-directory: modules
+        run: sh scripts/admin.sh test
