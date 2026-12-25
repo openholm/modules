@@ -36,7 +36,9 @@ DOCKER_NODE = docker run --rm \
 	-e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
 	-e pnpm_config_store_dir=/pnpm-store/store \
 	$(NODE_IMAGE)
-CORE_TOOLS = (cd ../core/admin && corepack enable && pnpm install --frozen-lockfile --silent)
+# The core's admin toolchain and its API types (git-ignored in the core: generated from its OpenAPI document, which
+# make openapi in the core writes first).
+CORE_TOOLS = (cd ../core/admin && corepack enable && pnpm install --frozen-lockfile --silent && pnpm --silent gen)
 
 .PHONY: test test-go test-admin test-pg admin
 # make test runs the Go tests and the admin extensions' checks; make test ARGS="-run TestX ./forms/" narrows the go
@@ -51,12 +53,14 @@ test-go:
 test-admin:
 	@docker volume create openholm-admin-nm >/dev/null
 	@docker volume create openholm-pnpm >/dev/null
+	$(MAKE) -C ../core openapi
 	$(DOCKER_NODE) sh -c '$(CORE_TOOLS) && sh scripts/admin.sh test'
 
 # make admin builds every <module>/admin into its dist, which the module embeds: commit it with the sources.
 admin:
 	@docker volume create openholm-admin-nm >/dev/null
 	@docker volume create openholm-pnpm >/dev/null
+	$(MAKE) -C ../core openapi
 	$(DOCKER_NODE) sh -c '$(CORE_TOOLS) && sh scripts/admin.sh build'
 
 # The Go tests on Postgres, as the core's make test-pg: a throwaway postgres container on a private network, and

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds or checks the admin extensions of the modules in this repo: every <module>/admin/package.json. It runs in the
 # core's Node image with the toolchain of the core checkout (CORE, default ../core from the repo root), whose
-# admin/node_modules must be installed; a module has no npm packages of its own (core/admin/sdk/preset.js).
+# admin/node_modules must be installed and whose API types generated (make openapi, pnpm gen): the type check reads the
+# SDK's source. A module has no npm packages of its own (core/admin/sdk/preset.js).
 #
 #   scripts/admin.sh build   writes <module>/admin/dist, which is committed and embedded by the module's Go package
 #   scripts/admin.sh test    type check and Vitest for each, then a fresh build compared with the committed dist
@@ -12,6 +13,7 @@ mode=${1:-test}
 core=$(cd "${CORE:-../core}" && pwd)
 bin=$core/admin/node_modules
 [ -x "$bin/.bin/vite" ] || [ -f "$bin/vite/bin/vite.js" ] || { echo "admin: no toolchain in $core/admin/node_modules: install the core's admin first" >&2; exit 1; }
+[ -f "$core/admin/src/api/schema.d.ts" ] || { echo "admin: no API types in $core/admin/src/api/schema.d.ts: generate them first (make openapi, then pnpm gen, in the core)" >&2; exit 1; }
 vite() { node "$bin/vite/bin/vite.js" "$@"; }
 
 found=0

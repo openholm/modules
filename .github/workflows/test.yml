@@ -65,11 +65,17 @@ jobs:
           repository: openholm/core
           ref: ${{ steps.core.outputs.ref }}
           path: core
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Core admin toolchain
-        working-directory: core/admin
-        run: corepack enable && pnpm install --frozen-lockfile
+      # The core's API types are git-ignored there: generated from its OpenAPI document, as its own make test-admin does.
+      - name: Core admin toolchain and API types
+        working-directory: core
+        run: |
+          go run ./cmd/openapi > admin/openapi.json
+          cd admin && corepack enable && pnpm install --frozen-lockfile && pnpm gen
       - working-directory: modules
         run: sh scripts/admin.sh test
