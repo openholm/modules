@@ -35,7 +35,7 @@ const (
 
 type messagesIn struct {
 	Site   int64  `path:"site"`
-	Folder string `query:"folder" enum:"inbox,spam" default:"inbox" doc:"The folder to list"`
+	Folder string `query:"folder" enum:"inbox,archive,spam" default:"inbox" doc:"The folder to list"`
 	Form   int64  `query:"form" doc:"Only messages of this form"`
 	Unread bool   `query:"unread" doc:"Only messages nobody opened"`
 	Cursor string `query:"cursor" maxLength:"1000" doc:"The next value of the previous page"`
@@ -69,9 +69,10 @@ type messagesOut struct {
 
 // folderCounts are the numbers of one form (or of all forms) in the folders pane.
 type folderCounts struct {
-	Inbox  int `json:"inbox"`
-	Unread int `json:"unread" doc:"Inbox messages not opened yet"`
-	Spam   int `json:"spam"`
+	Inbox   int `json:"inbox"`
+	Unread  int `json:"unread" doc:"Inbox messages not opened yet"`
+	Archive int `json:"archive"`
+	Spam    int `json:"spam"`
 }
 
 type formFolders struct {
@@ -103,7 +104,7 @@ type messageView struct {
 	ID            int64          `json:"id"`
 	FormID        int64          `json:"formId"`
 	FormName      string         `json:"formName"`
-	Folder        string         `json:"folder" enum:"inbox,spam"`
+	Folder        string         `json:"folder" enum:"inbox,archive,spam"`
 	SpamReason    string         `json:"spamReason"`
 	Read          bool           `json:"read"`
 	Sender        string         `json:"sender"`
@@ -126,7 +127,7 @@ type messagePatchIn struct {
 	ID   int64 `path:"id"`
 	Body struct {
 		Read   *bool   `json:"read,omitempty" doc:"Mark the message read or unread"`
-		Folder *string `json:"folder,omitempty" enum:"inbox,spam" doc:"Move the message; to Inbox sends nothing"`
+		Folder *string `json:"folder,omitempty" enum:"inbox,archive,spam" doc:"Move the message; a move sends nothing"`
 		Note   *string `json:"note,omitempty" doc:"The private note, up to 1000 characters; empty clears it"`
 	}
 }
@@ -178,8 +179,8 @@ func (m *Module) listMessages(ctx context.Context, siteID int64, in *messagesIn)
 	}
 	q := `SELECT s.id, s.form_id, f.name, s.spam_reason, s.read_at IS NOT NULL, s.created_at, s.data
 		FROM forms_submissions s JOIN forms_forms f ON f.id = s.form_id
-		WHERE s.site_id = ? AND s.folder = ?`
-	args := []any{siteID, in.Folder}
+		WHERE s.site_id = ? AND ` + inFolder(in.Folder)
+	args := []any{siteID}
 	if in.Form != 0 {
 		q += ` AND s.form_id = ?`
 		args = append(args, in.Form)
@@ -236,8 +237,9 @@ func (m *Module) folders(ctx context.Context, siteID int64) (all folderCounts, p
 		return all, nil, 0, err
 	}
 	rows, err := m.db.QueryContext(ctx,
-		`SELECT form_id, COUNT(*) FILTER (WHERE folder = 'inbox'), COUNT(*) FILTER (WHERE folder = 'inbox' AND read_at IS NULL),
-		        COUNT(*) FILTER (WHERE folder = 'spam')
+		`SELECT form_id, COUNT(*) FILTER (WHERE `+inFolder(FolderInbox)+`),
+		        COUNT(*) FILTER (WHERE `+inFolder(FolderInbox)+` AND read_at IS NULL),
+		        COUNT(*) FILTER (WHERE `+inFolder(FolderArchive)+`), COUNT(*) FILTER (WHERE `+inFolder(FolderSpam)+`)
 		 FROM forms_submissions WHERE site_id = ? GROUP BY form_id`, siteID)
 	if err != nil {
 		return all, nil, 0, fmt.Errorf("forms: folder counts: %w", err)
@@ -247,11 +249,12 @@ func (m *Module) folders(ctx context.Context, siteID int64) (all folderCounts, p
 	for rows.Next() {
 		var id int64
 		var c folderCounts
-		if err := rows.Scan(&id, &c.Inbox, &c.Unread, &c.Spam); err != nil {
+		if err := rows.Scan(&id, &c.Inbox, &c.Unread, &c.Archive, &c.Spam); err != nil {
 			return all, nil, 0, fmt.Errorf("forms: folder counts: %w", err)
 		}
 		counts[id] = c
-		all.Inbox, all.Unread, all.Spam = all.Inbox+c.Inbox, all.Unread+c.Unread, all.Spam+c.Spam
+		all.Inbox, all.Unread = all.Inbox+c.Inbox, all.Unread+c.Unread
+		all.Archive, all.Spam = all.Archive+c.Archive, all.Spam+c.Spam
 	}
 	if err := rows.Err(); err != nil {
 		return all, nil, 0, fmt.Errorf("forms: folder counts: %w", err)
@@ -275,7 +278,7 @@ func (m *Module) folders(ctx context.Context, siteID int64) (all folderCounts, p
 func (m *Module) unreadInbox(ctx context.Context, siteID int64) int {
 	var n int
 	if err := m.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM forms_submissions WHERE site_id = ? AND folder = 'inbox' AND read_at IS NULL`, siteID).Scan(&n); err != nil {
+		`SELECT COUNT(*) FROM forms_submissions WHERE site_id = ? AND `+inFolder(FolderInbox)+` AND read_at IS NULL`, siteID).Scan(&n); err != nil {
 		slog.ErrorContext(ctx, "forms: inbox badge", "site", siteID, "err", err)
 		return 0 // the menu matters more than its badge
 	}
@@ -288,7 +291,7 @@ func (m *Module) readMessage(ctx context.Context, st site.Site, id int64) (messa
 	var raw string
 	var by sql.NullInt64
 	err := m.db.QueryRowContext(ctx,
-		`SELECT s.id, s.form_id, f.name, s.folder, s.spam_reason, s.read_at IS NOT NULL, s.created_at, s.locale, s.page_path,
+		`SELECT s.id, s.form_id, f.name, `+folderColumn+`, s.spam_reason, s.read_at IS NOT NULL, s.created_at, s.locale, s.page_path,
 		        s.data, s.note, COALESCE(s.note_updated_at, ''), s.note_updated_by
 		 FROM forms_submissions s JOIN forms_forms f ON f.id = s.form_id WHERE s.site_id = ? AND s.id = ?`, st.ID, id).
 		Scan(&v.ID, &v.FormID, &v.FormName, &v.Folder, &v.SpamReason, &v.Read, &v.CreatedAt, &v.Locale, &v.PagePath,
@@ -344,12 +347,12 @@ func (m *Module) markRead(ctx context.Context, siteID, id int64) error {
 }
 
 // patchMessage applies the parts of p that are set to message id of the site, by user; found is false for a message
-// of another site. A manual move to Spam leaves no reason and starts the 30-day purge clock; a move to Inbox clears
-// both and sends nothing.
+// of another site. A manual move to Spam leaves no reason and starts the 30-day purge clock; a move to the Inbox or
+// the Archive clears both. No move sends anything or changes whether the message is read.
 func (m *Module) patchMessage(ctx context.Context, siteID, by, id int64, read *bool, folder, note *string) (found bool, err error) {
 	err = m.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		var curFolder, curNote string
-		err := tx.QueryRowContext(ctx, `SELECT folder, note FROM forms_submissions WHERE site_id = ? AND id = ?`, siteID, id).
+		err := tx.QueryRowContext(ctx, `SELECT `+folderColumn+`, note FROM forms_submissions WHERE site_id = ? AND id = ?`, siteID, id).
 			Scan(&curFolder, &curNote)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -360,13 +363,16 @@ func (m *Module) patchMessage(ctx context.Context, siteID, by, id int64, read *b
 		found = true
 		now := stamp(m.now())
 		if folder != nil && *folder != curFolder {
-			q := `UPDATE forms_submissions SET folder = 'inbox', spam_reason = '', spam_at = NULL WHERE id = ?`
-			args := []any{id}
-			if *folder == FolderSpam {
-				q = `UPDATE forms_submissions SET folder = 'spam', spam_reason = '', spam_at = ? WHERE id = ?`
-				args = []any{now, id}
+			column, spamAt, archivedAt := FolderInbox, sql.NullString{}, sql.NullString{}
+			switch *folder {
+			case FolderSpam:
+				column, spamAt = FolderSpam, sql.NullString{String: now, Valid: true}
+			case FolderArchive:
+				archivedAt = sql.NullString{String: now, Valid: true}
 			}
-			if _, err := tx.ExecContext(ctx, q, args...); err != nil {
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE forms_submissions SET folder = ?, spam_reason = '', spam_at = ?, archived_at = ? WHERE id = ?`,
+				column, spamAt, archivedAt, id); err != nil {
 				return err
 			}
 		}
@@ -455,7 +461,7 @@ func (m *Module) registerInbox(api huma.API) {
 
 	adminapi.Register(api, access, huma.Operation{
 		OperationID: "forms-folders", Method: http.MethodGet, Path: base + "/folders", Tags: tags,
-		Summary: "The Inbox, unread and Spam numbers of all forms and of each form, and today's blocked spam",
+		Summary: "The Inbox, unread, Archive and Spam numbers of all forms and of each form, and today's blocked spam",
 	}, func(ctx context.Context, _ *siteIn) (*foldersOut, error) {
 		s, _ := adminapi.SiteFrom(ctx)
 		all, per, blocked, err := m.folders(ctx, s.ID)
@@ -480,7 +486,7 @@ func (m *Module) registerInbox(api huma.API) {
 
 	adminapi.Register(api, access, huma.Operation{
 		OperationID: "forms-message-put", Method: http.MethodPatch, Path: base + "/messages/{id}", Tags: tags,
-		Summary: "Mark a message read or unread, move it to Spam or back to the Inbox, or write its note",
+		Summary: "Mark a message read or unread, move it to the Archive, to Spam or back to the Inbox, or write its note",
 	}, func(ctx context.Context, in *messagePatchIn) (*messageOut, error) {
 		s, _ := adminapi.SiteFrom(ctx)
 		u, _ := adminapi.UserFrom(ctx)

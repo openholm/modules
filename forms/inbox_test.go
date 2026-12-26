@@ -272,6 +272,8 @@ func TestInboxFolders(t *testing.T) {
 	e.msg(t, contact.ID, "spam", "2026-11-23T10:03:00.000Z")
 	e.msg(t, order.ID, "spam", "2026-11-23T10:04:00.000Z")
 	e.msg(t, order.ID, "spam", "2026-11-23T10:05:00.000Z")
+	// An unread archived message counts in the Archive only.
+	e.archive(t, admin, e.msg(t, contact.ID, "inbox", "2026-11-23T10:06:00.000Z"))
 	if rec := admin("GET", e.mp(fmt.Sprintf("/messages/%d", read)), nil); rec.Code != 200 {
 		t.Fatal(rec.Body)
 	}
@@ -281,7 +283,7 @@ func TestInboxFolders(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	type counts struct{ Inbox, Unread, Spam int }
+	type counts struct{ Inbox, Unread, Archive, Spam int }
 	got := decode[struct {
 		All   counts `json:"all"`
 		Forms []struct {
@@ -291,10 +293,10 @@ func TestInboxFolders(t *testing.T) {
 		} `json:"forms"`
 		Blocked int `json:"blocked"`
 	}](t, admin("GET", e.mp("/folders"), nil), 200)
-	if got.All != (counts{3, 2, 3}) || got.Blocked != 7 {
+	if got.All != (counts{3, 2, 1, 3}) || got.Blocked != 7 {
 		t.Errorf("all = %+v blocked %d", got.All, got.Blocked)
 	}
-	want := map[string]counts{"Blank": {}, "Contact": {2, 1, 1}, "Order": {1, 1, 2}}
+	want := map[string]counts{"Blank": {}, "Contact": {2, 1, 1, 1}, "Order": {1, 1, 0, 2}}
 	if len(got.Forms) != 3 || got.Forms[0].Name != "Blank" || got.Forms[1].Name != "Contact" || got.Forms[2].Name != "Order" {
 		t.Fatalf("forms = %+v", got.Forms)
 	}

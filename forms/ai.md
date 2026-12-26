@@ -17,8 +17,8 @@ Inbox and the team gets an e-mail or a Telegram message.
   after sending, the thank-you text.
 - Built-in anti-spam without a CAPTCHA: a hidden field, a minimum fill time, a link count and a rate limit per sender
   address. Spam goes to a Spam folder, is kept 30 days and never notifies; a flood is refused.
-- One Inbox per site with messages grouped by form: unread count, read and unread, Spam, a private note, delete,
-  and "Reply" that opens the editor's mail app. "Empty spam" clears the Spam folder of the site or of one form.
+- One Inbox per site with messages grouped by form: unread count, read and unread, an Archive for handled
+  messages (kept until deleted), Spam, a private note, delete, and "Reply" that opens the editor's mail app. "Empty spam" clears the Spam folder of the site or of one form.
 - Export of a folder (all forms or one) as a CSV file for a spreadsheet or a CRM: one column per field, dates in the
   site's time zone, comma-separated or semicolon-separated for Excel with European regional settings.
 - Notifications per form to up to 5 e-mail addresses and one Telegram chat, sent in the background with retries; the
@@ -34,7 +34,7 @@ Inbox and the team gets an e-mail or a Telegram message.
 - No replying from the admin; replies go from the editor's own mail app.
 - No webhooks, no CRM: messages leave Openholm only as a CSV export or through a module that forwards them.
 - No CAPTCHA services; the anti-spam rules are fixed, not configurable.
-- No statuses, assignees or archive for messages; no history of form changes (a saved form is live at once).
+- No statuses or assignees for messages; no history of form changes (a saved form is live at once).
 - E-mail needs SMTP and Telegram needs a bot set up once for the installation.
 - The fixed texts of the form (error messages, the default button and thank-you text) ship in English and Ukrainian;
   in other languages they fall back to the site's default language unless the theme adds them.

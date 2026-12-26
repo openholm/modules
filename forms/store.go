@@ -26,7 +26,7 @@ var (
 	ErrNameTaken = errors.New("forms: the name is taken")
 )
 
-// ErrHasMessages refuses deleting a form that holds N messages in its Inbox.
+// ErrHasMessages refuses deleting a form that holds N messages in its Inbox and Archive.
 type ErrHasMessages struct{ N int }
 
 func (e ErrHasMessages) Error() string { return fmt.Sprintf("forms: the form holds %d messages", e.N) }
@@ -188,7 +188,7 @@ func (s *Store) Update(ctx context.Context, f Form, version string, by int64) (F
 	return s.Get(ctx, f.SiteID, f.ID)
 }
 
-// HasMessages is the number of messages in the Inbox of form id (the Spam folder does not count).
+// HasMessages is the number of messages in the Inbox and the Archive of form id (the Spam folder does not count).
 func (s *Store) HasMessages(ctx context.Context, formID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM forms_submissions WHERE form_id = ? AND folder = 'inbox'`, formID).Scan(&n)
@@ -198,7 +198,7 @@ func (s *Store) HasMessages(ctx context.Context, formID int64) (int, error) {
 	return n, nil
 }
 
-// Delete removes form id with its Spam folder, or returns ErrHasMessages when the Inbox holds messages and
+// Delete removes form id with its Spam folder, or returns ErrHasMessages when the Inbox or the Archive holds messages and
 // ErrNotFound when the site has no such form.
 func (s *Store) Delete(ctx context.Context, siteID, id int64) error {
 	res, err := s.db.ExecContext(ctx,
@@ -224,7 +224,7 @@ func (s *Store) Delete(ctx context.Context, siteID, id int64) error {
 func (s *Store) Counts(ctx context.Context, siteID int64) (map[int64]Counts, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT form_id, COUNT(*), COUNT(*) - COUNT(read_at) FROM forms_submissions
-		 WHERE site_id = ? AND folder = 'inbox' GROUP BY form_id`, siteID)
+		 WHERE site_id = ? AND `+inFolder(FolderInbox)+` GROUP BY form_id`, siteID)
 	if err != nil {
 		return nil, fmt.Errorf("forms: counts: %w", err)
 	}
@@ -241,7 +241,7 @@ func (s *Store) Counts(ctx context.Context, siteID int64) (map[int64]Counts, err
 	return out, rows.Err()
 }
 
-// LockedKeys are the field keys of form id that appear in any of its messages (Inbox or Spam), in byte order.
+// LockedKeys are the field keys of form id that appear in any of its messages (in any folder), in byte order.
 func (s *Store) LockedKeys(ctx context.Context, siteID, id int64) ([]string, error) {
 	d := db.DialectOf(s.db)
 	key := db.JSONField(d, "j.value", "key")
@@ -315,11 +315,27 @@ func (s *Store) UsedOn(ctx context.Context, siteID, formID int64) (map[int64][]P
 	return out, rows.Err()
 }
 
-// Folders of a message.
+// Folders of a message. The column folder holds only inbox and spam: an archived message is one of the Inbox with
+// archived_at set.
 const (
-	FolderInbox = "inbox"
-	FolderSpam  = "spam"
+	FolderInbox   = "inbox"
+	FolderArchive = "archive"
+	FolderSpam    = "spam"
 )
+
+// folderColumn is the SQL value of a message's folder.
+const folderColumn = `CASE WHEN folder = 'spam' THEN 'spam' WHEN archived_at IS NOT NULL THEN 'archive' ELSE 'inbox' END`
+
+// inFolder is the SQL condition that a message is in folder.
+func inFolder(folder string) string {
+	switch folder {
+	case FolderSpam:
+		return `folder = 'spam'`
+	case FolderArchive:
+		return `(folder = 'inbox' AND archived_at IS NOT NULL)`
+	}
+	return `(folder = 'inbox' AND archived_at IS NULL)`
+}
 
 // Value is one field of a message as sent: its key, its label in the sender's language, its type and the value as
 // text (the chosen options' labels, comma-separated, for select, radio and checkbox). A message keeps this snapshot,

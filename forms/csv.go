@@ -23,7 +23,7 @@ const csvBOM = "\xEF\xBB\xBF"
 
 type csvIn struct {
 	Site   int64  `path:"site"`
-	Folder string `query:"folder" enum:"inbox,spam" default:"inbox" doc:"The folder to export"`
+	Folder string `query:"folder" enum:"inbox,archive,spam" default:"inbox" doc:"The folder to export"`
 	Form   int64  `query:"form" doc:"Only messages of this form"`
 	Sep    string `query:"sep" enum:"comma,semicolon" default:"comma" doc:"The separator: semicolon suits Excel with European regional settings"`
 }
@@ -160,8 +160,8 @@ func (m *Module) exportCSV(ctx context.Context, st site.Site, folder string, for
 		return csvExport{}, err
 	}
 	q := `SELECT form_id, created_at, locale, page_path, spam_reason, note, data FROM forms_submissions
-		WHERE site_id = ? AND folder = ?`
-	args := []any{st.ID, folder}
+		WHERE site_id = ? AND ` + inFolder(folder)
+	args := []any{st.ID}
 	if formID != 0 {
 		q += ` AND form_id = ?`
 		args = append(args, formID)

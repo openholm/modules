@@ -21,7 +21,8 @@ func (m *Module) defineJobs(r module.Registrar) {
 	r.Job(jobs.Def{Name: "forms.flood_prune", Schedule: "every 15m", Run: m.floodPrune})
 }
 
-// spamPurge deletes the messages that went to the Spam folder more than 30 days ago (spam_at); the Inbox is never touched.
+// spamPurge deletes the messages that went to the Spam folder more than 30 days ago (spam_at); the Inbox and the
+// Archive are never touched.
 // It also forgets the daily spam counts older than 2 days: only today's is ever read.
 func (m *Module) spamPurge(ctx context.Context, _ jobs.Job) error {
 	now := m.now()

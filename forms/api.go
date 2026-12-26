@@ -110,7 +110,7 @@ type deleteOut struct {
 // hasMessagesProblem is the 409 has_messages answer: a problem carrying how many messages hold the form.
 type hasMessagesProblem struct {
 	*adminapi.Problem
-	Messages int `json:"messages" doc:"How many messages are in the Inbox of the form"`
+	Messages int `json:"messages" doc:"How many messages are in the Inbox and the Archive of the form"`
 }
 
 type retryIn struct {
