@@ -339,11 +339,17 @@ func (m *Module) readMessage(ctx context.Context, st site.Site, id int64) (messa
 	return v, nil
 }
 
-// markRead stamps message id of the site as read; it keeps an earlier stamp.
+// markRead stamps message id of the site as read and announces it; it keeps an earlier stamp.
 func (m *Module) markRead(ctx context.Context, siteID, id int64) error {
-	_, err := m.db.ExecContext(ctx, `UPDATE forms_submissions SET read_at = ? WHERE site_id = ? AND id = ? AND read_at IS NULL`,
+	res, err := m.db.ExecContext(ctx, `UPDATE forms_submissions SET read_at = ? WHERE site_id = ? AND id = ? AND read_at IS NULL`,
 		stamp(m.now()), siteID, id)
-	return err
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		m.inboxChanged(ctx, siteID)
+	}
+	return nil
 }
 
 // patchMessage applies the parts of p that are set to message id of the site, by user; found is false for a message
@@ -502,6 +508,9 @@ func (m *Module) registerInbox(api huma.API) {
 		if !found {
 			return nil, messageNotFound()
 		}
+		if b.Read != nil || b.Folder != nil {
+			m.inboxChanged(ctx, s.ID)
+		}
 		return m.messageAnswer(ctx, s, in.ID)
 	})
 
@@ -517,6 +526,7 @@ func (m *Module) registerInbox(api huma.API) {
 		if !found {
 			return nil, messageNotFound()
 		}
+		m.inboxChanged(ctx, s.ID)
 		return nil, nil
 	})
 
@@ -551,6 +561,9 @@ func (m *Module) registerInbox(api huma.API) {
 		n, err := m.emptySpam(ctx, s.ID, in.Body.Form)
 		if err != nil {
 			return nil, adminapi.Internal(ctx, "empty spam", err)
+		}
+		if n > 0 {
+			m.inboxChanged(ctx, s.ID)
 		}
 		out := &emptySpamOut{}
 		out.Body.Deleted = n

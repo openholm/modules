@@ -23,6 +23,15 @@ const maxBody = 64 << 10
 // carries no field values.
 const EventSubmitted = "forms.submitted"
 
+// EventChanged is published after the messages of a site changed another way: one was read, moved or deleted, or spam
+// came or went. It names the site alone; the open admin tabs follow it.
+const EventChanged = "forms.changed"
+
+// inboxChanged announces EventChanged. Call it after the change committed.
+func (m *Module) inboxChanged(ctx context.Context, siteID int64) {
+	m.r.Publish(ctx, events.Event{Name: EventChanged, SiteID: siteID})
+}
+
 // submit is POST /_forms/{id}: it checks the message and stores it, answering 303 to the page with ?sent=<form id>
 // (spam and a repeated send get the same answer); a value to correct or an expired token re-renders the page with
 // 422, a flood with 429. An unknown form answers 404, a _page that is not a page of the site holding the form 400.
@@ -104,6 +113,9 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		m.fail(w, r, "store message", err)
 		return
+	}
+	if outcome == Stored && sub.Folder == FolderSpam {
+		m.inboxChanged(ctx, s.ID)
 	}
 	if outcome == Stored && sub.Folder == FolderInbox {
 		m.r.Publish(ctx, events.Event{Name: EventSubmitted, SiteID: s.ID, Type: "forms.form",

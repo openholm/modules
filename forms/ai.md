@@ -41,5 +41,6 @@ Inbox and the team gets an e-mail or a Telegram message.
 
 ## Extension points
 - `forms.submitted` event (M): a module in the client's repo reacts to every message that reaches the Inbox (send it to a CRM, a webhook or a sheet); the event carries the site, form and message ids only, so the module reads the message from the database itself.
+- `forms.changed` event (S): a message was read, moved or deleted, or spam came or went; it carries the site id only.
 - Template overrides `block/form` and `forms/field` in the theme (S): another form layout and field markup.
 - Theme strings `i18n/<locale>.json` with `forms.` keys (S): other wording of the form's interface, or a language the module does not ship.

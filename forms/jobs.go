@@ -3,6 +3,7 @@ package forms
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"openholm.com/core/jobs"
 	"openholm.com/core/module"
@@ -26,9 +27,14 @@ func (m *Module) defineJobs(r module.Registrar) {
 // It also forgets the daily spam counts older than 2 days: only today's is ever read.
 func (m *Module) spamPurge(ctx context.Context, _ jobs.Job) error {
 	now := m.now()
-	if _, err := m.db.ExecContext(ctx, `DELETE FROM forms_submissions WHERE folder = 'spam' AND spam_at < ?`,
-		stamp(now.AddDate(0, 0, -spamDays))); err != nil {
+	var sites []int64
+	if err := m.db.NewRaw(`DELETE FROM forms_submissions WHERE folder = 'spam' AND spam_at < ? RETURNING site_id`,
+		stamp(now.AddDate(0, 0, -spamDays))).Scan(ctx, &sites); err != nil {
 		return fmt.Errorf("forms: purge spam: %w", err)
+	}
+	slices.Sort(sites)
+	for _, id := range slices.Compact(sites) {
+		m.inboxChanged(ctx, id)
 	}
 	if _, err := m.db.ExecContext(ctx, `DELETE FROM forms_spam_daily WHERE day < ?`,
 		now.UTC().AddDate(0, 0, -2).Format("2006-01-02")); err != nil {

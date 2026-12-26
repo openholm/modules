@@ -227,10 +227,28 @@ func (e pubEnv) rows(t *testing.T) []row {
 	return out
 }
 
-func (e pubEnv) submitted() []events.Event {
+func (e pubEnv) submitted() []events.Event { return e.named(forms.EventSubmitted) }
+
+// named are the events called name so far.
+func (e pubEnv) named(name string) []events.Event {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return slices.Clone(*e.events)
+	return slices.DeleteFunc(slices.Clone(*e.events), func(ev events.Event) bool { return ev.Name != name })
+}
+
+// inboxChanged is how many times the Inbox of the site was said to have changed since the last call.
+func (e pubEnv) inboxChanged(t *testing.T) int {
+	t.Helper()
+	got := e.named(forms.EventChanged)
+	for _, ev := range got {
+		if ev != (events.Event{Name: forms.EventChanged, SiteID: e.site.ID}) {
+			t.Errorf("event = %+v, want the site alone", ev)
+		}
+	}
+	e.mu.Lock()
+	*e.events = nil
+	e.mu.Unlock()
+	return len(got)
 }
 
 var tokenRe = regexp.MustCompile(`name="_token" value="([^"]+)"`)
@@ -640,6 +658,65 @@ func TestSpamNoEvent(t *testing.T) {
 	var n int
 	if err := e.db.QueryRow(`SELECT COUNT(*) FROM forms_deliveries`).Scan(&n); err != nil || n != 0 {
 		t.Errorf("deliveries = %d, %v", n, err)
+	}
+}
+
+// Spam that is stored changes the Inbox's numbers; what is not stored changes nothing.
+func TestStoredSpamIsAnnounced(t *testing.T) {
+	e := newPubEnv(t)
+	v := e.valid("/contacts")
+	v.Set("website", "x")
+	e.post(e.form.ID, v, "192.0.2.1")
+	if n := e.inboxChanged(t); n != 1 {
+		t.Errorf("stored spam: told %d times, want once", n)
+	}
+	e.post(e.form.ID, v, "192.0.2.1") // the same token again
+	if n := e.inboxChanged(t); n != 0 {
+		t.Errorf("a reused token: told %d times", n)
+	}
+	if _, err := e.db.Exec(`UPDATE forms_spam_daily SET stored = 200`); err != nil {
+		t.Fatal(err)
+	}
+	v = e.valid("/contacts")
+	v.Set("website", "x")
+	e.post(e.form.ID, v, "192.0.2.3")
+	if n := e.inboxChanged(t); n != 0 {
+		t.Errorf("spam over the cap: told %d times", n)
+	}
+}
+
+// What a person does in the Inbox is announced when it changed something, so the other open tabs follow.
+func TestInboxChangeIsAnnounced(t *testing.T) {
+	e := newPubEnv(t)
+	in := env{app: e.app, db: e.db, site: e.site}
+	call := in.adminAs(t, "admin")
+	id := in.msg(t, e.form.ID, "inbox", "2026-12-01T10:00:00Z")
+	in.msg(t, e.form.ID, "spam", "2026-12-01T10:00:00Z")
+	in.msg(t, e.form.ID, "spam", "2026-12-01T11:00:00Z")
+	msg := in.mp(fmt.Sprintf("/messages/%d", id))
+	empty := map[string]any{"form": 0}
+	for _, c := range []struct {
+		name, method, path string
+		body               any
+		code, want         int
+	}{
+		{"the list", "GET", in.mp("/messages"), nil, 200, 0},
+		{"open unread", "GET", msg, nil, 200, 1},
+		{"open again", "GET", msg, nil, 200, 0},
+		{"mark unread", "PATCH", msg, map[string]any{"read": false}, 200, 1},
+		{"move", "PATCH", msg, map[string]any{"folder": "archive"}, 200, 1},
+		{"note", "PATCH", msg, map[string]any{"note": "n"}, 200, 0},
+		{"no such message", "PATCH", in.mp("/messages/999999"), map[string]any{"read": true}, 404, 0},
+		{"empty spam", "POST", in.mp("/spam/empty"), empty, 200, 1},
+		{"empty spam of none", "POST", in.mp("/spam/empty"), empty, 200, 0},
+		{"delete", "DELETE", msg, nil, 204, 1},
+		{"delete again", "DELETE", msg, nil, 404, 0},
+	} {
+		e.inboxChanged(t)
+		rec := call(c.method, c.path, c.body)
+		if n := e.inboxChanged(t); rec.Code != c.code || n != c.want {
+			t.Errorf("%s = %d, told %d times, want %d and %d", c.name, rec.Code, n, c.code, c.want)
+		}
 	}
 }
 

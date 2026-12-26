@@ -644,6 +644,23 @@ func TestSpamPurge(t *testing.T) {
 	}
 }
 
+// The purge tells each site it took messages from, once.
+func TestSpamPurgeIsAnnounced(t *testing.T) {
+	e := newPubEnv(t)
+	in := env{app: e.app, db: e.db, site: e.site}
+	for range 2 {
+		in.msg(t, e.form.ID, "spam", "2020-01-01T10:00:00.000Z")
+	}
+	for i, want := range []int{1, 0} {
+		if err := e.mod.RunSpamPurge(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if n := e.inboxChanged(t); n != want {
+			t.Errorf("purge %d: told %d times, want %d", i+1, n, want)
+		}
+	}
+}
+
 // The daily spam counts older than 2 days go with the purge; today's, yesterday's and the day before's stay.
 func TestSpamPurgeDailyCounts(t *testing.T) {
 	e := newNotifyEnv(t)
