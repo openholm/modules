@@ -16,8 +16,8 @@ from blocks, in every language of the site. Other pages can show the projects of
 - A case page per project at `/projects/<slug>` with its facts, links and blocks and a link to the next project;
   a renamed project keeps its old address working, and `/<slug>` redirects to the case page when no page has that
   address.
-- A feature block for other pages: a section about one kind of work (heading, text, points, a note) that lists the
-  projects whose categories include the block's anchor.
+- A feature block for other pages: a section about one kind of work (heading, text, points with an optional title
+  of their own, a note) that lists the projects whose categories include the block's anchor.
 - With the `seo` module: projects in the sitemap, and structured data describing each project as a creative work or
   a software application made by the site's publisher.
 - Plain default templates and English and Ukrainian interface texts.

@@ -26,6 +26,7 @@ const featureSchema = `{
     "eyebrow": {"type": "string", "maxLength": 60},
     "title": {"type": "string", "maxLength": 200, "x-openholm-text": true},
     "text": {"type": "string", "maxLength": 600, "x-openholm-text": true},
+    "pointsTitle": {"type": "string", "title": "Title of the points", "description": "Empty: the theme's own words", "maxLength": 60},
     "points": {
       "type": "array",
       "maxItems": 12,

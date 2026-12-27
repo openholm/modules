@@ -32,10 +32,10 @@ func TestPreviewMarks(t *testing.T) {
 		t.Errorf("project: marks %q, want %q", marks, want)
 	}
 
-	const feature = `{"anchor":"saas","eyebrow":"E","title":"T","text":"X","points":[{"text":"P"}],"note":"N"}`
+	const feature = `{"anchor":"saas","eyebrow":"E","title":"T","text":"X","pointsTitle":"W","points":[{"text":"P"}],"note":"N"}`
 	e.put(t, "pages.page", "en", "saas", `{"title":"Page"}`, blocks.Block{Type: "feature", Data: json.RawMessage(feature)})
 	marks = themetest.CheckMarks(t, e.get("/saas").Body.String(), e.previewOf(t, "pages.page", "saas"), json.RawMessage(feature))
-	if want := []string{"/eyebrow", "/title", "/text", "/points/0/text", "/note"}; !slices.Equal(marks, want) {
+	if want := []string{"/eyebrow", "/title", "/text", "/pointsTitle", "/points/0/text", "/note"}; !slices.Equal(marks, want) {
 		t.Errorf("feature: marks %q, want %q", marks, want)
 	}
 }

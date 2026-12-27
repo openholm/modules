@@ -4,7 +4,8 @@ whose categories include the anchor. The anchor is the section's id. */}}
 {{ with .Data.eyebrow }}<p{{ field $.Data "eyebrow" }} class="feature-eyebrow">{{ . }}</p>
 {{ end }}{{ with .Data.title }}<h2{{ field $.Data "title" }}>{{ . }}</h2>
 {{ end }}{{ with .Data.text }}<p{{ field $.Data "text" }}>{{ . }}</p>
-{{ end }}{{ with .Data.points }}<ul class="feature-points">{{ range . }}<li{{ field . "text" }}>{{ .text }}</li>{{ end }}</ul>
+{{ end }}{{ with .Data.points }}{{ with $.Data.pointsTitle }}<h3{{ field $.Data "pointsTitle" }}>{{ . }}</h3>
+{{ end }}<ul class="feature-points">{{ range . }}<li{{ field . "text" }}>{{ .text }}</li>{{ end }}</ul>
 {{ end }}{{ with .Data.projects }}<ul class="project-list">{{ range . }}{{ template "portfolio/card" . }}{{ end }}</ul>
 {{ end }}{{ with .Data.note }}<p{{ field $.Data "note" }} class="feature-note">{{ . }}</p>
 {{ end }}</section>{{end}}

@@ -37,19 +37,29 @@ func TestFeatureDefaultTemplate(t *testing.T) {
 	e := newEnv(t, "plain")
 	e.project(t, "nimbus", `{"title":"Nimbus","status":"released","categories":["mobile"]}`)
 	e.put(t, "pages.page", "en", "home", `{"title":"Home"}`,
-		blocks.Block{Type: "feature", Data: json.RawMessage(`{"anchor":"mobile","eyebrow":"Apps","title":"Mobile apps","text":"I make apps","points":[{"text":"Native"}],"note":"More soon"}`)})
+		blocks.Block{Type: "feature", Data: json.RawMessage(`{"anchor":"mobile","eyebrow":"Apps","title":"Mobile apps","text":"I make apps","pointsTitle":"What I check","points":[{"text":"Native"}],"note":"More soon"}`)},
+		blocks.Block{Type: "feature", Data: json.RawMessage(`{"anchor":"lonely","pointsTitle":"What I check"}`)},
+		featureBlock("untitled"))
 	body := e.body(t, "/")
+	// Printed over the points only: neither without points, nor in place of a missing title.
+	if n := strings.Count(body, "<h3>What I check</h3>"); n != 1 {
+		t.Errorf("points title printed %d times, want 1:\n%s", n, body)
+	}
+	if _, untitled, _ := strings.Cut(body, `id="untitled"`); strings.Contains(untitled, "<h3>") {
+		t.Errorf("a block without a points title has a heading:\n%s", untitled)
+	}
 	wantIn(t, body, `id="mobile"`, "Apps", "Mobile apps", "I make apps", "Native", "More soon", `href="/projects/nimbus"`, "Nimbus")
 }
 
 func TestFeatureSchema(t *testing.T) {
 	e := newEnv(t, "plain")
 	for name, data := range map[string]string{
-		"no anchor":    `{"title":"X"}`,
-		"bad anchor":   `{"anchor":"Mobile Apps"}`,
-		"long eyebrow": `{"anchor":"a","eyebrow":"` + strings.Repeat("e", 61) + `"}`,
-		"many points":  `{"anchor":"a","points":[` + strings.TrimSuffix(strings.Repeat(`{"text":"p"},`, 13), ",") + `]}`,
-		"extra":        `{"anchor":"a","color":"red"}`,
+		"no anchor":         `{"title":"X"}`,
+		"bad anchor":        `{"anchor":"Mobile Apps"}`,
+		"long eyebrow":      `{"anchor":"a","eyebrow":"` + strings.Repeat("e", 61) + `"}`,
+		"long points title": `{"anchor":"a","pointsTitle":"` + strings.Repeat("e", 61) + `"}`,
+		"many points":       `{"anchor":"a","points":[` + strings.TrimSuffix(strings.Repeat(`{"text":"p"},`, 13), ",") + `]}`,
+		"extra":             `{"anchor":"a","color":"red"}`,
 	} {
 		if errs := e.c.Blocks().Check(blocks.Block{Type: "feature", Data: json.RawMessage(data)}); len(errs) == 0 {
 			t.Errorf("%s: accepted", name)
