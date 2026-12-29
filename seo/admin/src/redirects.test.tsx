@@ -1,6 +1,6 @@
 import type { FakeRoute } from "@openholm/admin-sdk/test";
 import { FakeProblem, fireEvent, renderExtension, screen, waitFor, within } from "@openholm/admin-sdk/test";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import strings from "../../strings/en.json";
 import { Redirects } from "./Redirects";
 
@@ -10,7 +10,23 @@ function render(api: Record<string, FakeRoute>) {
   return renderExtension(<Redirects />, { manifest: { strings, permissions: ["seo.redirects"] }, api });
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("redirects", () => {
+  it("shows each as a row on a phone, and a tap on it edits it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    render({ "GET /sites/1/redirects": list });
+    const row = (await screen.findByText("/old")).closest("li")!;
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(within(row).getByText("→ /new")).toBeTruthy();
+    expect(within(row).getByText(/^Added \d{4}-\d{2}-\d{2} \d{2}:\d{2} · Alex Doe$/)).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Actions for /old" }));
+    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Edit…", "Delete…"]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.click(screen.getByText("/old"));
+    expect(await screen.findByRole("dialog", { name: "Edit redirect" })).toBeTruthy();
+  });
+
   it("lists the redirects with who added them", async () => {
     render({ "GET /sites/1/redirects": list });
     expect(await screen.findByText("/old")).toBeTruthy();

@@ -44,7 +44,7 @@ func New(c *content.Module) *Module { return &Module{content: c} }
 // Info implements module.Module. Bump Version by hand with a public change.
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: "organization", Version: "0.1.1",
+		Name: "organization", Version: "0.1.2",
 		Description: "Business details, locations and opening hours for search engines and the theme",
 		Requires:    map[string]string{"seo": ">=0.1.14", "blocks": ">=0.2.13", "content": ">=0.2.14", "admin-sdk": "^0.1"},
 	}

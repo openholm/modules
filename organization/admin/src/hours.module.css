@@ -65,3 +65,23 @@
   flex-direction: column;
   gap: var(--openholm-space-8);
 }
+
+/* A phone: only the lines between the days, as wide as the other fields. */
+@media (max-width: 720px) {
+  .week {
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .day {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .actions {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}

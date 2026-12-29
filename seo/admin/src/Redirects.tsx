@@ -56,6 +56,10 @@ export function Redirects() {
     void client.invalidateQueries({ queryKey: redirectsKey(site.id) });
   }
 
+  const added = (r: Redirect) =>
+    r.createdByName
+      ? t("seo.redirects.added", { date: formatDateTime(r.createdAt), name: r.createdByName })
+      : t("seo.redirects.addedAnon", { date: formatDateTime(r.createdAt) });
   const columns: TableColumn<Redirect>[] = [
     { key: "from", header: t("seo.redirects.from"), render: (r) => <span className={frame.mono}>{r.from}</span> },
     { key: "arrow", header: "", width: "24px", render: () => <ArrowRight size={14} className={frame.muted} aria-hidden="true" /> },
@@ -64,13 +68,7 @@ export function Redirects() {
       key: "added",
       header: "",
       width: "280px",
-      render: (r) => (
-        <span className={`${frame.muted} ${frame.nowrap}`}>
-          {r.createdByName
-            ? t("seo.redirects.added", { date: formatDateTime(r.createdAt), name: r.createdByName })
-            : t("seo.redirects.addedAnon", { date: formatDateTime(r.createdAt) })}
-        </span>
-      ),
+      render: (r) => <span className={`${frame.muted} ${frame.nowrap}`}>{added(r)}</span>,
     },
   ];
   const actions = (r: Redirect): MenuItem[] => [
@@ -109,6 +107,11 @@ export function Redirects() {
             rowActions={actions}
             rowLabel={(r) => r.from}
             loading={list.isPending}
+            phoneRow={(r) => ({
+              title: <span className={frame.mono}>{r.from}</span>,
+              lines: [<span className={frame.mono}>→&nbsp;{r.to}</span>, added(r)],
+              onSelect: () => setEditing(r),
+            })}
             empty={
               isEmpty ? (
                 <EmptyState icon={<Shuffle size={24} />} title={t("seo.redirects.empty.title")} description={t("seo.redirects.empty.body")} />
