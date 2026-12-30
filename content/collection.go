@@ -232,6 +232,7 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 // checked is an input that passed the structural check, ready to store.
 type checked struct {
 	fields, blocks string
+	themed         map[string]bool // ids of the blocks sent with the themes key (keepThemes)
 }
 
 // check refuses what a draft cannot hold: a bad slug, fields that are not an object, blocks
@@ -269,9 +270,18 @@ func (c collection) check(in module.SaveInput) (checked, error) {
 	}
 	seen := map[string]bool{}
 	var missing []int // blocks that get a generated id
-	renamed := false  // a block's deprecated type or fields got their current names
+	renamed := false  // a block's deprecated type or fields got their current names, or empty themes were dropped
+	themed := map[string]bool{}
 	for i, raw := range items {
 		ptr := fmt.Sprintf("/blocks/%d", i)
+		cleaned, sent, ok := cleanBlockThemes(raw)
+		if !ok {
+			add(ptr+"/themes", "must be texts by theme and field")
+			continue
+		}
+		if !bytes.Equal(cleaned, raw) {
+			raw, items[i], renamed = cleaned, cleaned, true
+		}
 		var b blocks.Block
 		if err := json.Unmarshal(raw, &b); err != nil {
 			add(ptr, "must be an object with a type and data")
@@ -294,6 +304,7 @@ func (c collection) check(in module.SaveInput) (checked, error) {
 			add(ptr+"/id", "duplicate id")
 		default:
 			seen[b.ID] = true
+			themed[b.ID] = sent
 			// A block without a type is checked for its id only.
 			for _, fe := range c.m.blocks.Check(blocks.Block{ID: b.ID}) {
 				add(ptr+fe.Pointer, fe.Message)
@@ -326,7 +337,7 @@ func (c collection) check(in module.SaveInput) (checked, error) {
 		buf.WriteByte(']')
 		blocksRaw = buf.Bytes()
 	}
-	return checked{fields: string(fieldsRaw), blocks: string(blocksRaw)}, nil
+	return checked{fields: string(fieldsRaw), blocks: string(blocksRaw), themed: themed}, nil
 }
 
 // rewrite puts b's type and data into the block items[i] (an object: it decoded into b), keeping its other
@@ -338,6 +349,9 @@ func (c collection) rewrite(items []json.RawMessage, i int, b blocks.Block) {
 	}
 	obj["type"], _ = json.Marshal(b.Type)
 	obj["data"] = b.Data
+	if len(b.Themes) > 0 {
+		obj["themes"], _ = json.Marshal(b.Themes)
+	}
 	items[i], _ = json.Marshal(obj)
 }
 
@@ -377,6 +391,8 @@ func (c collection) issues(themes []string, fields, blocksJSON json.RawMessage) 
 				errs = append(errs, fe)
 			}
 		}
+		textErrs, textWarns := c.themeIssues(themes, i, b)
+		errs, warns = append(errs, textErrs...), append(warns, textWarns...)
 	}
 	return errs, warns
 }
@@ -539,6 +555,7 @@ func (c collection) Update(ctx context.Context, id string, in module.SaveInput) 
 		return module.Entry{}, fmt.Errorf("content: update: %w", err)
 	}
 	c.keepUnused(c.m.shownIn(s), st.draft, &ck)
+	c.keepThemes(st.draft, &ck)
 	if ck.fields, err = c.dropShared(ctx, st, ck.fields); err != nil {
 		return module.Entry{}, err
 	}

@@ -45,7 +45,7 @@ func New(c *content.Module, s *seo.Module, tax *taxonomy.Module) *Module {
 // and a minor bump is breaking.
 func (m *Module) Info() module.Info {
 	return module.Info{
-		Name: "transfer", Version: "0.1.2", Description: "Import and export of content bundles",
+		Name: "transfer", Version: "0.1.3", Description: "Import and export of content bundles",
 		Requires: map[string]string{"content": ">=0.2.9", "blocks": ">=0.2.8", "seo": ">=0.1.9"},
 	}
 }

@@ -23,6 +23,8 @@ history of changes, and old addresses that keep working after a rename.
 ## Limits
 - No content types of its own: types and their fields come from modules. Editors cannot add a type or a field in the
   admin.
+- A text for a theme (a block's `themes`) is for the short text fields of a block only, not for entry fields, rich
+  text, lists, links, numbers or pictures. A write that leaves `themes` out keeps what is stored.
 - Draft and live only: no review or approval steps, no per-field permissions.
 - No import or export of its own: `content put` takes one entry in Openholm's own JSON. Moving many entries in (from
   WordPress, another CMS or another Openholm site) or out is the `transfer` module's.

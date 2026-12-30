@@ -311,3 +311,14 @@ func TestTypeShape(t *testing.T) {
 		t.Errorf("pages global block = %+v (%v)", b, ok)
 	}
 }
+
+// A block inside a global block keeps its texts for a theme, and a page shows the one of its theme.
+func TestThemeTextInAGlobalBlock(t *testing.T) {
+	e := newEnv(t)
+	hero := `{"type":"hero","data":{"title":"COMMON"},"themes":{"test":{"title":"OWN"}}}`
+	g := e.publish(t, globals.TypeName, e.create(t, globals.TypeName, "", "offer", "Offer", list(hero)))
+	e.publish(t, "pages.page", e.create(t, "pages.page", "", "about", "About", list(ref(g.DocID))))
+	if got := e.page(t, "/about"); !strings.Contains(got, "OWN") || strings.Contains(got, "COMMON") {
+		t.Errorf("page = %s, want the theme's text", got)
+	}
+}

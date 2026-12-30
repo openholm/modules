@@ -56,8 +56,9 @@ type Block struct {
 	Type   string          `json:"type"`
 	Anchor string          `json:"anchor,omitempty"` // ^[a-z0-9]+(-[a-z0-9]+)*$
 	Data   json.RawMessage `json:"data"`
-	// Themes are texts for one theme, shown instead of those of Data: theme id -> field -> text (ThemeTexts).
-	Themes map[string]map[string]string `json:"themes,omitempty"`
+	// Themes are texts for one theme, shown instead of those of Data (ThemeTexts). Decoded from null it is empty, not
+	// nil: a write tells "remove them" from a block sent without the key.
+	Themes Themes `json:"themes,omitempty"`
 }
 
 // Def declares a block type.

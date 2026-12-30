@@ -87,7 +87,8 @@ A string or an array is accepted wherever a list of names or keys is expected; a
   Relative addresses (links and `img src`) are resolved against the entry's `source`, else `bundle.json` `site`.
   An `img` is taken from the bundle when its address points at a `media/…` file there, else fetched by https.
 - **`markdown`**: turned into HTML (CommonMark), then as `html`.
-- **`blocks`**: native Openholm blocks, as an export writes them:
+- **`blocks`**: native Openholm blocks, as an export writes them (a block's `themes`, its texts for single themes,
+  travels with it):
   `[{"type": "paragraph", "data": {"spans": [{"text": "Hi", "marks": ["strong"]}]}}]`.
   - Every file is `{"src": "media/…"}` in place of `{"id": "<pid>"}` (in an image block:
     `{"image": {"src": "media/x.jpg", "alt": "…"}}`; in a span link: `{"mediaref": {"src": "media/x.pdf"}}`).

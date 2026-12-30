@@ -127,6 +127,9 @@ func (m *Module) Put(ctx context.Context, in PutInput) (Entry, error) {
 // insert stores in as a new draft by nobody and returns its id.
 func (m *Module) insert(ctx context.Context, in PutInput) (string, error) {
 	assignBlockIDs(in.Blocks, nil)
+	for i := range in.Blocks {
+		in.Blocks[i].Themes = cleanThemes(in.Blocks[i].Themes)
+	}
 	blocksJSON, err := json.Marshal(in.Blocks)
 	if err != nil {
 		return "", fmt.Errorf("content: encode blocks: %w", err)
@@ -162,11 +165,18 @@ func (c collection) putDraft(ctx context.Context, in PutInput, id string) error 
 	var prev []blocks.Block
 	_ = json.Unmarshal([]byte(st.draft.blocks), &prev) // ids are reused when it parses
 	assignBlockIDs(in.Blocks, prev)
+	themed := map[string]bool{}
+	for i, b := range in.Blocks {
+		themed[b.ID] = b.Themes != nil
+		in.Blocks[i].Themes = cleanThemes(b.Themes)
+	}
 	blocksJSON, err := json.Marshal(in.Blocks)
 	if err != nil {
 		return fmt.Errorf("content: encode blocks: %w", err)
 	}
-	d := draft{in.Slug, string(in.Fields), string(blocksJSON)}
+	ck := checked{fields: string(in.Fields), blocks: string(blocksJSON), themed: themed}
+	c.keepThemes(st.draft, &ck)
+	d := draft{in.Slug, ck.fields, ck.blocks}
 	if d == st.draft {
 		return nil
 	}

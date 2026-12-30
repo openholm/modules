@@ -24,6 +24,10 @@ figures, and lists of the newest pages or posts. Editors stack them in order; th
   live blocks in its place, in the page's language, and they change on every page when it is published again.
 - Themes can add block types of their own; after a theme switch, blocks of the old theme stay in the content and are
   hidden on the site.
+- A block's text can differ per theme. The block stores `themes` beside `data`: theme id → field → text, for example
+  `"themes": {"<theme id>": {"eyebrow": "$ whoami"}}`. It works for top-level text fields such as `eyebrow`, `title`
+  and `lead`; an empty text means the common one. Leave `themes` out of a write to keep what is stored; send `{}` to
+  remove it.
 
 ## Limits
 - No nested lists and no tables in text.

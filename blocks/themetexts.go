@@ -14,6 +14,25 @@ import (
 // "x-openholm-text" or "x-openholm-theme-text" (a text left out of summaries and descriptions). A theme's own block
 // type and a reference to a global block take none.
 
+// Themes are a block's texts for single themes: theme id -> field -> text.
+type Themes map[string]map[string]string
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (t *Themes) UnmarshalJSON(raw []byte) error {
+	var m map[string]map[string]string
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return err
+	}
+	if m == nil {
+		m = map[string]map[string]string{}
+	}
+	*t = m
+	return nil
+}
+
+// NoThemeText is CheckThemes' message for a field that takes no text for a theme.
+const NoThemeText = "takes no text for a theme"
+
 // themeTextProps lists, sorted, the properties of schema that take a text for a theme.
 func themeTextProps(schema []byte) []string {
 	var root struct {
@@ -69,7 +88,7 @@ func (m *Module) CheckThemes(b Block) []module.FieldError {
 		for _, name := range slices.Sorted(maps.Keys(texts)) {
 			switch {
 			case !slices.Contains(fields, name):
-				errs = append(errs, module.FieldError{Pointer: at(name), Message: "takes no text for a theme"})
+				errs = append(errs, module.FieldError{Pointer: at(name), Message: NoThemeText})
 			case texts[name] != "" && merged != nil:
 				merged[name] = texts[name]
 				used = append(used, name)

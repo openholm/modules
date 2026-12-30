@@ -592,3 +592,35 @@ func TestGlobalRefTravels(t *testing.T) {
 		}
 	}
 }
+
+// A block's texts for a theme travel in a bundle as they are.
+func TestThemeTextsRoundTrip(t *testing.T) {
+	a := newEnv(t, false)
+	ctx := context.Background()
+	coll := a.c.Collection(pageType)
+	const blocksJSON = `[{"type":"hero","data":{"title":"T"},"themes":{"plain":{"eyebrow":"$ whoami"}}}]`
+	en, err := coll.Create(ctx, module.SaveInput{SiteID: a.site.ID, Locale: "uk", Slug: "a",
+		Fields: json.RawMessage(`{"title":"A"}`), Blocks: json.RawMessage(blocksJSON)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := coll.Publish(ctx, a.site.ID, en.ID, en.Version, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	_, b := a.export(t)
+	to := a.newSite(t, "B", "b.localhost")
+	if rep := to.importBundle(t, b, transfer.ImportOptions{}); rep.Created != 1 || rep.Failed > 0 {
+		t.Fatalf("report %+v", rep.Items)
+	}
+	list, err := coll.List(ctx, to.site.ID, "uk")
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list %+v %v", list, err)
+	}
+	got, err := coll.Get(ctx, to.site.ID, list[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want, have := canonBlocks(t, en.Blocks, nil), canonBlocks(t, got.Blocks, nil); have != want {
+		t.Errorf("blocks %s, want %s", have, want)
+	}
+}
