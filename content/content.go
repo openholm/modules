@@ -128,7 +128,8 @@ func New(b *blocks.Module) *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "content", Version: "0.2.14", Description: "Documents, drafts, history and translations", Requires: map[string]string{"blocks": ">=0.2.13"}}
+	return module.Info{Name: "content", Version: "0.2.15", Description: "Documents, drafts, history and translations",
+		Requires: map[string]string{"blocks": ">=0.2.14"}}
 }
 
 // Register implements module.Module.

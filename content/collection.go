@@ -196,7 +196,7 @@ func (c collection) List(ctx context.Context, siteID int64, locale string) ([]mo
 }
 
 // Get implements module.Collection. Issues are checked against the type's schema now, so
-// a schema change shows on the next read; warnings against the site's theme now, so a theme switch does too.
+// a schema change shows on the next read; warnings against the site's themes now, so a theme switch does too.
 // Shared fields of the draft and the live copy are the default language's (shared.go); issues are
 // those of that draft, the one a publish checks.
 func (c collection) Get(ctx context.Context, siteID int64, id string) (module.Entry, error) {
@@ -213,7 +213,7 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 	if err != nil {
 		return module.Entry{}, fmt.Errorf("content: get: %w", err)
 	}
-	e.Warnings = c.warnings(s.Theme, e.Blocks)
+	e.Warnings = c.warnings(s.Themes(), e.Blocks)
 	if err := c.withLanguages(ctx, &e); err != nil {
 		return module.Entry{}, err
 	}
@@ -222,7 +222,7 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 		return module.Entry{}, fmt.Errorf("content: get: %w", err)
 	}
 	var warns []module.FieldError
-	es[0].Issues, warns = c.issues(s.Theme, es[0].Fields, es[0].Blocks) // the draft a publish checks (sharedChecked)
+	es[0].Issues, warns = c.issues(s.Themes(), es[0].Fields, es[0].Blocks) // the draft a publish checks (sharedChecked)
 	es[0].Warnings = append(es[0].Warnings, warns...)
 	es[0].Warnings = append(es[0].Warnings, c.m.adviceOn(ctx, s, c.typ, es[0])...)
 	return es[0], nil
@@ -340,16 +340,16 @@ func (c collection) rewrite(items []json.RawMessage, i int, b blocks.Block) {
 	items[i], _ = json.Marshal(obj)
 }
 
-// issues returns the schema problems of a stored draft on a site with theme, with the pointers a refused write
-// would carry: errs stop a publish; warns are those inside a field or a block the theme does not use or
-// render, which the site never shows.
-func (c collection) issues(theme string, fields, blocksJSON json.RawMessage) (errs, warns []module.FieldError) {
+// issues returns the schema problems of a stored draft on a site shown in themes, with the pointers a refused write
+// would carry: errs stop a publish; warns are those inside a field or a block none of the themes uses or
+// renders, which the site never shows.
+func (c collection) issues(themes []string, fields, blocksJSON json.RawMessage) (errs, warns []module.FieldError) {
 	var f any
 	if err := json.Unmarshal(fields, &f); err != nil {
 		errs = append(errs, module.FieldError{Pointer: "/fields", Message: "not valid JSON"})
 	} else {
 		schema, _ := c.m.schema(c.typ)
-		unused := c.m.unusedFields(theme, c.typ)
+		unused := c.m.unusedFields(themes, c.typ)
 		for _, fe := range blocks.PointerErrors(schema.Validate(f), schema.Schema, "/fields") {
 			if under(fe.Pointer, "/fields", unused) {
 				warns = append(warns, fe)
@@ -367,7 +367,7 @@ func (c collection) issues(theme string, fields, blocksJSON json.RawMessage) (er
 			errs = append(errs, module.FieldError{Pointer: fmt.Sprintf("/blocks/%d/type", i),
 				Message: fmt.Sprintf("Unknown block type %q — remove the block to publish", b.Type)})
 		}
-		unsupported, unused := c.m.blocks.Unsupported(theme, b), c.m.blocks.UnusedFields(theme, b)
+		unsupported, unused := c.m.blocks.UnsupportedInAll(themes, b), c.m.blocks.UnusedInAll(themes, b)
 		for _, fe := range c.m.blocks.Check(b) {
 			fe := module.FieldError{Pointer: fmt.Sprintf("/blocks/%d%s", i, fe.Pointer), Message: fe.Message}
 			if unsupported || under(fe.Pointer, fmt.Sprintf("/blocks/%d/data", i), unused) {
@@ -380,18 +380,18 @@ func (c collection) issues(theme string, fields, blocksJSON json.RawMessage) (er
 	return errs, warns
 }
 
-// warnings returns what publishing a draft on a site with theme should know without being refused: each block of
-// another compiled theme or of a module type the theme does not render, kept in the content but not shown on the
-// site.
-func (c collection) warnings(theme string, blocksJSON json.RawMessage) []module.FieldError {
+// warnings returns what publishing a draft on a site shown in themes should know without being refused: each block of
+// a compiled theme that is none of them, or of a module type none of them renders, kept in the content but not shown
+// on the site.
+func (c collection) warnings(themes []string, blocksJSON json.RawMessage) []module.FieldError {
 	var out []module.FieldError
 	var items []blocks.Block
 	_ = json.Unmarshal(blocksJSON, &items) // stored blocks passed the structural check
 	for i, b := range items {
-		if name := c.m.blocks.UnavailableFrom(theme, b); name != "" {
+		if name := c.m.blocks.UnavailableInAll(themes, b); name != "" {
 			out = append(out, module.FieldError{Pointer: fmt.Sprintf("/blocks/%d", i),
 				Message: fmt.Sprintf("Block from theme %s — not available with the current theme", name)})
-		} else if c.m.blocks.Unsupported(theme, b) {
+		} else if c.m.blocks.UnsupportedInAll(themes, b) {
 			out = append(out, unsupportedWarning(i, b.Type))
 		}
 	}
@@ -537,7 +537,7 @@ func (c collection) Update(ctx context.Context, id string, in module.SaveInput) 
 	if err != nil {
 		return module.Entry{}, fmt.Errorf("content: update: %w", err)
 	}
-	c.keepUnused(s.Theme, st.draft, &ck)
+	c.keepUnused(s.Themes(), st.draft, &ck)
 	if ck.fields, err = c.dropShared(ctx, st, ck.fields); err != nil {
 		return module.Entry{}, err
 	}

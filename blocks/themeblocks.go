@@ -96,6 +96,47 @@ func (m *Module) UnusedFields(theme string, b Block) []string {
 	return module.UnusedBlockFields(m.supports[theme], d.Type, d.Schema)
 }
 
+// The InAll functions answer for every theme a site is shown in (Site.Themes: the current one first, then those of its
+// theme test): what the editor offers, hides and reports. With one theme each equals its single-theme form.
+
+// UnusedInAll returns, sorted, the data properties of b's type that none of themes uses, asked of those that render b;
+// nil when none renders it.
+func (m *Module) UnusedInAll(themes []string, b Block) []string {
+	var out []string
+	asked := false
+	for _, th := range themes {
+		if m.UnavailableFrom(th, b) != "" || m.Unsupported(th, b) {
+			continue
+		}
+		names := m.UnusedFields(th, b)
+		if asked {
+			out = slices.DeleteFunc(out, func(n string) bool { return !slices.Contains(names, n) })
+		} else {
+			out, asked = slices.Clone(names), true
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// UnsupportedInAll reports whether b is a module block none of themes renders.
+func (m *Module) UnsupportedInAll(themes []string, b Block) bool {
+	return !slices.ContainsFunc(themes, func(th string) bool { return !m.Unsupported(th, b) })
+}
+
+// UnavailableInAll returns the name of the theme that declares b's type when it is none of themes; "" otherwise.
+func (m *Module) UnavailableInAll(themes []string, b Block) string {
+	var name string
+	for _, th := range themes {
+		if name = m.UnavailableFrom(th, b); name == "" {
+			return ""
+		}
+	}
+	return name
+}
+
 // warnUnsupported logs once per site theme and block type that a module block the theme does not support was not
 // rendered.
 func (m *Module) warnUnsupported(theme, typ string) {

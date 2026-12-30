@@ -89,3 +89,44 @@ func TestReadyStoresSupports(t *testing.T) {
 		t.Error("supports not read in Ready")
 	}
 }
+
+// "s" renders paragraph and image (its image field), "q" image (its caption) and quote; "a" declares pricing.
+func TestInAll(t *testing.T) {
+	m := withThemes(t)
+	m.supports = onlyParagraph()
+	m.supports["q"] = &theme.Supports{Blocks: map[string]theme.FieldList{
+		"image": {Names: []string{"image", "caption"}},
+		"quote": {All: true},
+	}}
+	cases := []struct {
+		themes      []string
+		typ         string
+		unused      []string
+		unsupported bool
+		unavailable string
+	}{
+		{[]string{"s"}, "image", []string{"caption", "link"}, false, ""},
+		{[]string{"s"}, "quote", nil, true, ""},
+		{[]string{"s"}, "pricing", nil, false, "Alpha"},
+		{[]string{"s", "q"}, "image", []string{"link"}, false, ""},
+		{[]string{"s", "q"}, "quote", nil, false, ""},
+		{[]string{"s", "q"}, "hero", nil, true, ""},
+		{[]string{"s", "a"}, "pricing", nil, false, ""},
+		{[]string{"s", "q"}, "pricing", nil, false, "Alpha"},
+		{[]string{"s", "q"}, "nope", nil, false, ""},
+		// Only "q" renders quote and only "s" paragraph: the other one is not asked about their fields.
+		{[]string{"q", "s"}, "paragraph", nil, false, ""},
+	}
+	for _, c := range cases {
+		b := Block{Type: c.typ}
+		if got := m.UnusedInAll(c.themes, b); !slices.Equal(got, c.unused) {
+			t.Errorf("UnusedInAll(%v, %s) = %v, want %v", c.themes, c.typ, got, c.unused)
+		}
+		if got := m.UnsupportedInAll(c.themes, b); got != c.unsupported {
+			t.Errorf("UnsupportedInAll(%v, %s) = %v, want %v", c.themes, c.typ, got, c.unsupported)
+		}
+		if got := m.UnavailableInAll(c.themes, b); got != c.unavailable {
+			t.Errorf("UnavailableInAll(%v, %s) = %q, want %q", c.themes, c.typ, got, c.unavailable)
+		}
+	}
+}

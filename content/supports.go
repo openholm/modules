@@ -13,21 +13,34 @@ import (
 // Theme supports: the fields and block data properties the site's theme does not use are hidden in the admin and
 // left out of the MCP schema, so a write may come without them. Their stored values are kept, and their schema
 // problems are warnings: the site never shows them. A block of a module type the theme does not render is warned
-// about, like a block of another theme.
+// about, like a block of another theme. While the site has a theme test, "the theme" is every theme of the test and
+// the current one (Site.Themes): a field or a block counts as unused only when none of them uses it.
 
-// unusedFields are the top-level fields of typ the theme does not use, sorted; nil for none.
-func (m *Module) unusedFields(theme, typ string) []string {
+// unusedFields are the top-level fields of typ none of themes uses, sorted; nil for none.
+func (m *Module) unusedFields(themes []string, typ string) []string {
 	m.mu.RLock()
 	schema := m.fields[typ]
 	m.mu.RUnlock()
-	return module.UnusedTypeFields(m.supports[theme], typ, schema, m.titleField(typ))
+	var out []string
+	for i, th := range themes {
+		names := module.UnusedTypeFields(m.supports[th], typ, schema, m.titleField(typ))
+		if i == 0 {
+			out = names
+			continue
+		}
+		out = slices.DeleteFunc(out, func(n string) bool { return !slices.Contains(names, n) })
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
-// keepUnused puts back into ck what the write left out of the stored draft prev on a site with theme: each entry
-// field the theme does not use, and, per block id of the same type, each data property it does not use. A value that
+// keepUnused puts back into ck what the write left out of the stored draft prev on a site shown in themes: each entry
+// field none of them uses, and, per block id of the same type, each such data property. A value that
 // was sent is kept as sent; a new block has nothing to keep.
-func (c collection) keepUnused(theme string, prev draft, ck *checked) {
-	if names := c.m.unusedFields(theme, c.typ); len(names) > 0 {
+func (c collection) keepUnused(themes []string, prev draft, ck *checked) {
+	if names := c.m.unusedFields(themes, c.typ); len(names) > 0 {
 		ck.fields = string(keepKeys(json.RawMessage(ck.fields), json.RawMessage(prev.fields), names))
 	}
 	var old []blocks.Block
@@ -44,7 +57,7 @@ func (c collection) keepUnused(theme string, prev draft, ck *checked) {
 		if json.Unmarshal(raw, &b) != nil || b.ID == "" {
 			continue
 		}
-		names := c.m.blocks.UnusedFields(theme, b)
+		names := c.m.blocks.UnusedInAll(themes, b)
 		j := slices.IndexFunc(old, func(o blocks.Block) bool { return o.ID == b.ID && o.Type == b.Type })
 		if len(names) == 0 || j < 0 {
 			continue

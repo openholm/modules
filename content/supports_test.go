@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -17,7 +18,7 @@ import (
 	"openholm.com/modules/blocks"
 )
 
-// supMod defines "test.sup": title (required), summary, intro.
+// supMod defines "test.sup": title (required), summary, intro, note.
 type supMod struct{ c *Module }
 
 func (supMod) Info() module.Info {
@@ -28,7 +29,8 @@ func (m supMod) Register(module.Registrar) error {
 	return m.c.DefineType(TypeDef{
 		Name: "test.sup", TitleField: "title",
 		Fields: []byte(`{"type":"object","additionalProperties":false,"required":["title"],"properties":{
-			"title":{"type":"string","minLength":1},"summary":{"type":"string","maxLength":5},"intro":{"type":"string"}}}`),
+			"title":{"type":"string","minLength":1},"summary":{"type":"string","maxLength":5},"intro":{"type":"string"},
+			"note":{"type":"string"}}}`),
 		Path: func(slug string) string { return "/" + slug },
 	})
 }
@@ -37,6 +39,30 @@ func (m supMod) Register(module.Registrar) error {
 func supTheme() module.Theme {
 	return themekit.New(fstest.MapFS{"theme.json": {Data: []byte(`{"id":"sp","name":"Sp","version":"0.1.0",
 		"supports":{"blocks":{"paragraph":"*","image":["image"]},"types":{"test.sup":["intro"]}}}`)}}, nil)
+}
+
+// sqTheme "sq", the arm of the tests' theme test, renders quote; of test.sup it uses summary.
+func sqTheme() module.Theme {
+	return themekit.New(fstest.MapFS{"theme.json": {Data: []byte(`{"id":"sq","name":"Sq","version":"0.1.0",
+		"supports":{"blocks":{"quote":"*"},"types":{"test.sup":["summary"]}}}`)}}, nil)
+}
+
+// draftTest saves a draft theme test of the site with the arm "sq".
+func (e supEnv) draftTest(t *testing.T) {
+	t.Helper()
+	arms := []site.Arm{{Theme: "sq", Share: 50}}
+	if err := e.app.SaveThemeTest(context.Background(), e.site.ID, "t1", arms, 0); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (e supEnv) get(t *testing.T, id string) module.Entry {
+	t.Helper()
+	got, err := e.coll.Get(context.Background(), e.site.ID, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
 }
 
 type supEnv struct {
@@ -52,7 +78,8 @@ func newSupEnv(t *testing.T) supEnv {
 	t.Cleanup(func() { slog.SetDefault(prev) })
 	ctx := context.Background()
 	c := New(blocks.New())
-	a, err := app.New(ctx, config.Config{Addr: "127.0.0.1:0", DataDir: t.TempDir()}, c.blocks, c, supMod{c}, supTheme())
+	cfg := config.Config{Addr: "127.0.0.1:0", DataDir: t.TempDir()}
+	a, err := app.New(ctx, cfg, c.blocks, c, supMod{c}, supTheme(), sqTheme())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,5 +226,57 @@ func TestThemeSwitchBringsFieldAndIssueBack(t *testing.T) {
 	}
 	if _, err := e.coll.Publish(ctx, e.site.ID, cur.ID, got.Version, "", 0); err == nil {
 		t.Error("publish went through with the summary issue")
+	}
+}
+
+func TestTestedThemeErrorStopsPublish(t *testing.T) {
+	e := newSupEnv(t)
+	ctx := context.Background()
+	cur := e.create(t, `{"title":"T","summary":"too long"}`, `[]`)
+	if len(cur.Issues) != 0 || len(cur.Warnings) != 1 {
+		t.Fatalf("issues %+v, warnings %+v; want a warning without the test", cur.Issues, cur.Warnings)
+	}
+	e.draftTest(t)
+	got := e.get(t, cur.ID)
+	if len(got.Issues) != 1 || got.Issues[0].Pointer != "/fields/summary" || len(got.Warnings) != 0 {
+		t.Errorf("issues %+v, warnings %+v; want the summary issue", got.Issues, got.Warnings)
+	}
+	if _, err := e.coll.Publish(ctx, e.site.ID, cur.ID, got.Version, "", 0); err == nil {
+		t.Error("publish went through with the summary issue")
+	}
+}
+
+func TestTestedThemeKeeps(t *testing.T) {
+	e := newSupEnv(t)
+	img := `{"id":"i00001","type":"image","data":{"image":{"id":"m1","alt":"a"},"caption":"c"}}`
+	cur := e.create(t, `{"title":"T","summary":"x","note":"n"}`, `[`+img+`]`)
+	e.draftTest(t)
+	got := e.update(t, cur, `{"title":"T2"}`, `[{"id":"i00001","type":"image","data":{"image":{"id":"m1","alt":"a"}}}]`)
+	if field(t, got.Fields, "note") != "n" || field(t, got.Fields, "summary") != nil {
+		t.Errorf("fields = %s, want note kept and summary removed", got.Fields)
+	}
+	if d := blockData(t, got.Blocks, "i00001"); d["caption"] != "c" {
+		t.Errorf("image data = %v, want the caption kept", d)
+	}
+}
+
+func TestTestedThemeWarnings(t *testing.T) {
+	e := newSupEnv(t)
+	cur := e.create(t, `{"title":"T"}`, `[{"id":"q00001","type":"quote","data":{"spans":[{"text":"q"}]}},`+
+		`{"id":"h00001","type":"hero","data":{"title":"H"}}]`)
+	about := func(es module.Entry, i int) (n int) {
+		for _, w := range es.Warnings {
+			if w.Pointer == fmt.Sprintf("/blocks/%d", i) && strings.Contains(w.Message, "not shown by the current theme") {
+				n++
+			}
+		}
+		return n
+	}
+	if about(cur, 0) != 1 || about(cur, 1) != 1 {
+		t.Fatalf("warnings = %+v, want both blocks without the test", cur.Warnings)
+	}
+	e.draftTest(t)
+	if got := e.get(t, cur.ID); about(got, 0) != 0 || about(got, 1) != 1 || len(got.Issues) != 0 {
+		t.Errorf("issues %+v, warnings %+v; want the hero warning only", got.Issues, got.Warnings)
 	}
 }
