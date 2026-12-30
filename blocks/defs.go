@@ -201,7 +201,7 @@ const sectionSchema = `{
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "eyebrow": {"type": "string", "maxLength": 60},
+    "eyebrow": {"type": "string", "maxLength": 60, "x-openholm-theme-text": true},
     "title": {"type": "string", "maxLength": 200, "x-openholm-text": true},
     "lead": {"type": "string", "maxLength": 300, "x-openholm-text": true},
     "link": ` + ActionSchema + `

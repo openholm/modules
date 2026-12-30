@@ -181,6 +181,9 @@ func (m *Module) view(ctx context.Context, i int, b Block, o ViewOptions, own ma
 		if v.Data == nil {
 			v.Data = map[string]any{}
 		}
+		if m != nil {
+			m.applyThemeTexts(b, v.Data, o.Theme)
+		}
 		annotate(v.Data, own, o)
 		if m != nil {
 			refs = append(refs, m.resolveMedia(b, v.Data, o)...)

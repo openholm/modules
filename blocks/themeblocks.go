@@ -237,34 +237,60 @@ func (m *Module) rename(b Block) (Block, []string) {
 		b.Type = d.replacement
 	}
 	fields := m.oldFields[b.Type]
-	if len(fields) == 0 || len(b.Data) == 0 {
+	if len(fields) == 0 {
 		return b, notes
 	}
-	var data map[string]json.RawMessage
-	if json.Unmarshal(b.Data, &data) != nil || data == nil {
-		return b, notes // left to validation
+	note := func(old string) {
+		d := fields[old]
+		notes = append(notes, fmt.Sprintf("block field %q of %q is deprecated since %s, use %q", old, b.Type, d.since, d.replacement))
 	}
-	changed := false
+	// Data that is not an object is left to validation.
+	var data map[string]json.RawMessage
+	if len(b.Data) > 0 && json.Unmarshal(b.Data, &data) == nil && data != nil {
+		if renamed := renameFields(data, fields); len(renamed) > 0 {
+			if raw, err := json.Marshal(data); err == nil {
+				b.Data = raw
+			}
+			for _, old := range renamed {
+				note(old)
+			}
+		}
+	}
+	copied := false
+	for _, th := range slices.Sorted(maps.Keys(b.Themes)) {
+		texts := maps.Clone(b.Themes[th])
+		renamed := renameFields(texts, fields)
+		if len(renamed) == 0 {
+			continue
+		}
+		if !copied {
+			b.Themes, copied = maps.Clone(b.Themes), true // the caller's maps stay as they are
+		}
+		b.Themes[th] = texts
+		for _, old := range renamed {
+			note(old)
+		}
+	}
+	return b, notes
+}
+
+// renameFields moves the values of the deprecated names of obj to their replacements (a value already there stays)
+// and returns, sorted, the old names it met.
+func renameFields[V any](obj map[string]V, fields map[string]deprecation) []string {
+	var met []string
 	for _, old := range slices.Sorted(maps.Keys(fields)) {
-		v, ok := data[old]
+		v, ok := obj[old]
 		if !ok {
 			continue
 		}
 		d := fields[old]
-		if _, taken := data[d.replacement]; !taken {
-			data[d.replacement] = v
+		if _, taken := obj[d.replacement]; !taken {
+			obj[d.replacement] = v
 		}
-		delete(data, old)
-		changed = true
-		notes = append(notes, fmt.Sprintf("block field %q of %q is deprecated since %s, use %q", old, b.Type, d.since, d.replacement))
+		delete(obj, old)
+		met = append(met, old)
 	}
-	if changed {
-		raw, err := json.Marshal(data)
-		if err == nil {
-			b.Data = raw
-		}
-	}
-	return b, notes
+	return met
 }
 
 // Rewrite replaces the deprecated type and data fields of b by their current names, logging each once per site,

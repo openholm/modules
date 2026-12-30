@@ -54,7 +54,7 @@ func New(c *content.Module) *Module {
 func (m *Module) Info() module.Info {
 	return module.Info{
 		Name:        "portfolio",
-		Version:     "0.1.9",
+		Version:     "0.1.10",
 		Description: "Projects: the projects listing, case pages and the feature block",
 		Requires:    map[string]string{"content": ">=0.2.8", "blocks": ">=0.2.11", "pages": ">=0.1.2", "seo": ">=0.1.5"},
 	}

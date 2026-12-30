@@ -23,7 +23,7 @@ const featureSchema = `{
   "required": ["anchor"],
   "properties": {
     "anchor": {"type": "string", "title": "Anchor", "description": "The in-page id; lists the projects with this category", "maxLength": 40, "pattern": "^[a-z0-9-]+$"},
-    "eyebrow": {"type": "string", "maxLength": 60},
+    "eyebrow": {"type": "string", "maxLength": 60, "x-openholm-theme-text": true},
     "title": {"type": "string", "maxLength": 200, "x-openholm-text": true},
     "text": {"type": "string", "maxLength": 600, "x-openholm-text": true},
     "pointsTitle": {"type": "string", "title": "Title of the points", "description": "Empty: the theme's own words", "maxLength": 60},

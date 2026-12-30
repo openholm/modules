@@ -56,6 +56,8 @@ type Block struct {
 	Type   string          `json:"type"`
 	Anchor string          `json:"anchor,omitempty"` // ^[a-z0-9]+(-[a-z0-9]+)*$
 	Data   json.RawMessage `json:"data"`
+	// Themes are texts for one theme, shown instead of those of Data: theme id -> field -> text (ThemeTexts).
+	Themes map[string]map[string]string `json:"themes,omitempty"`
 }
 
 // Def declares a block type.
@@ -78,6 +80,8 @@ type Def struct {
 	Prepare func(ctx context.Context, data map[string]any) (map[string]any, error)
 
 	text []string // properties holding text, in schema order (textProps)
+	// themeText are the properties that take a text for a theme, sorted.
+	themeText []string
 	// theme is the theme that declares the type; "" for a module block. themeName is its name, for people.
 	theme, themeName string
 }
@@ -112,7 +116,7 @@ func New() *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "blocks", Version: "0.2.14", Description: "Blocks for page content"}
+	return module.Info{Name: "blocks", Version: "0.2.15", Description: "Blocks for page content"}
 }
 
 // Register implements module.Module.
@@ -186,6 +190,7 @@ func (m *Module) Define(d Def) error {
 		d.Label = d.Type
 	}
 	d.text = textProps(d.Schema)
+	d.themeText = themeTextProps(d.Schema)
 	m.schemas[d.Type] = s
 	m.defs[d.Type] = d
 	return nil
@@ -431,6 +436,9 @@ func (m *Module) Validate(theme string, bs []Block) error {
 		if !ok {
 			add("unknown block type")
 			continue
+		}
+		for _, e := range m.CheckThemes(b) {
+			add(e.Pointer + ": " + e.Message)
 		}
 		if b.Anchor != "" && !anchorRe.MatchString(b.Anchor) {
 			add(fmt.Sprintf("invalid anchor %q", b.Anchor))
