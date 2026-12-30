@@ -493,7 +493,7 @@ func (imp *importer) link(st *state) {
 	}
 	coll := imp.m.content.Collection(typ)
 	got, err := coll.Update(imp.ctx, e.ID, module.SaveInput{SiteID: imp.s.ID, Locale: e.Locale, Slug: e.Slug,
-		Fields: fields, Blocks: body, Version: e.Version, By: imp.o.By})
+		Fields: fields, Blocks: clearThemes(body, e.Blocks), Version: e.Version, By: imp.o.By})
 	if err == nil {
 		// Announced before the hash is stored, as in the write pass: the entry is written whatever the row does.
 		imp.m.saved(imp.ctx, typ, got)
@@ -542,7 +542,7 @@ func (imp *importer) freeSlug(st *state, base, id string) (string, error) {
 func (imp *importer) save(st *state, coll module.Collection, x module.Entry, fields, body json.RawMessage, base string) (module.Entry, error) {
 	return imp.withSlug(st, base, x.ID, func(slug string) (module.Entry, error) {
 		return coll.Update(imp.ctx, x.ID, module.SaveInput{SiteID: imp.s.ID, Locale: x.Locale, Slug: slug,
-			Fields: fields, Blocks: body, Version: x.Version, By: imp.o.By})
+			Fields: fields, Blocks: clearThemes(body, x.Blocks), Version: x.Version, By: imp.o.By})
 	})
 }
 

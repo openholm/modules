@@ -232,6 +232,31 @@ func copyIDs(body, prev json.RawMessage) json.RawMessage {
 	return marshal(cur)
 }
 
+// clearThemes gives each block of body that lacks the themes key, where the block of the same id in prev has texts,
+// an empty one: a bundle is the whole state, while a write without the key keeps what is stored.
+func clearThemes(body, prev json.RawMessage) json.RawMessage {
+	var cur, old []map[string]json.RawMessage
+	if json.Unmarshal(body, &cur) != nil || json.Unmarshal(prev, &old) != nil {
+		return body
+	}
+	themed := map[string]bool{}
+	for _, b := range old {
+		if _, ok := b["themes"]; ok {
+			themed[string(b["id"])] = true
+		}
+	}
+	changed := false
+	for _, b := range cur {
+		if _, sent := b["themes"]; !sent && themed[string(b["id"])] {
+			b["themes"], changed = json.RawMessage(`{}`), true
+		}
+	}
+	if !changed {
+		return body
+	}
+	return marshal(cur)
+}
+
 // merge returns the fields of a and b as one object; b wins.
 func merge(a, b map[string]json.RawMessage) json.RawMessage {
 	out := maps.Clone(a)

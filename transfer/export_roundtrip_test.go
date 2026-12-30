@@ -623,4 +623,32 @@ func TestThemeTextsRoundTrip(t *testing.T) {
 	if want, have := canonBlocks(t, en.Blocks, nil), canonBlocks(t, got.Blocks, nil); have != want {
 		t.Errorf("blocks %s, want %s", have, want)
 	}
+
+	// A bundle is the whole state: a text removed at the source goes at the next import.
+	var bs []map[string]any
+	if err := json.Unmarshal(en.Blocks, &bs); err != nil {
+		t.Fatal(err)
+	}
+	bs[0]["themes"] = map[string]any{}
+	raw, _ := json.Marshal(bs)
+	if en, err = coll.Get(ctx, a.site.ID, en.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := coll.Update(ctx, en.ID, module.SaveInput{SiteID: a.site.ID, Locale: "uk", Slug: "a",
+		Fields: en.Fields, Blocks: raw, Version: en.Version}); err != nil {
+		t.Fatal(err)
+	}
+	_, b = a.export(t)
+	if rep := to.importBundle(t, b, transfer.ImportOptions{}); rep.Updated != 1 || rep.Failed > 0 {
+		t.Fatalf("second import %+v", rep.Items)
+	}
+	if got, err = coll.Get(ctx, to.site.ID, got.ID); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got.Blocks), "themes") {
+		t.Errorf("removed text stays: %s", got.Blocks)
+	}
+	if rep := to.importBundle(t, b, transfer.ImportOptions{}); rep.Unchanged != 1 {
+		t.Errorf("third import %+v", rep.Items)
+	}
 }
