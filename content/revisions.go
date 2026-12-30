@@ -256,7 +256,7 @@ func (c collection) publish(ctx context.Context, st stored, note string, by *int
 	if err != nil {
 		return module.Entry{}, fmt.Errorf("content: publish: %w", err)
 	}
-	if issues, _ := c.issues(s.Themes(), fields, json.RawMessage(st.draft.blocks)); len(issues) > 0 {
+	if issues, _ := c.issues(c.m.shownIn(s), fields, json.RawMessage(st.draft.blocks)); len(issues) > 0 {
 		return module.Entry{}, module.ValidationError{Errors: issues}
 	}
 	now, err := c.m.stamp(st.version)

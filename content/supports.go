@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"openholm.com/core/module"
+	"openholm.com/core/site"
 	"openholm.com/modules/blocks"
 )
 
@@ -14,7 +15,20 @@ import (
 // left out of the MCP schema, so a write may come without them. Their stored values are kept, and their schema
 // problems are warnings: the site never shows them. A block of a module type the theme does not render is warned
 // about, like a block of another theme. While the site has a theme test, "the theme" is every theme of the test and
-// the current one (Site.Themes): a field or a block counts as unused only when none of them uses it.
+// the current one (shownIn): a field or a block counts as unused only when none of them uses it.
+
+// shownIn are s.Themes without those of the test that the build lacks, as in the core's admin manifest: they show
+// nothing, while their missing supports would read as "uses everything". The first stays.
+func (m *Module) shownIn(s site.Site) []string {
+	themes := s.Themes()
+	out := themes[:1:1]
+	for _, id := range themes[1:] {
+		if _, ok := m.supports[id]; ok {
+			out = append(out, id)
+		}
+	}
+	return out
+}
 
 // unusedFields are the top-level fields of typ none of themes uses, sorted; nil for none.
 func (m *Module) unusedFields(themes []string, typ string) []string {

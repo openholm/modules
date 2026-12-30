@@ -213,7 +213,7 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 	if err != nil {
 		return module.Entry{}, fmt.Errorf("content: get: %w", err)
 	}
-	e.Warnings = c.warnings(s.Themes(), e.Blocks)
+	e.Warnings = c.warnings(c.m.shownIn(s), e.Blocks)
 	if err := c.withLanguages(ctx, &e); err != nil {
 		return module.Entry{}, err
 	}
@@ -222,7 +222,8 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 		return module.Entry{}, fmt.Errorf("content: get: %w", err)
 	}
 	var warns []module.FieldError
-	es[0].Issues, warns = c.issues(s.Themes(), es[0].Fields, es[0].Blocks) // the draft a publish checks (sharedChecked)
+	// The draft a publish checks (sharedChecked).
+	es[0].Issues, warns = c.issues(c.m.shownIn(s), es[0].Fields, es[0].Blocks)
 	es[0].Warnings = append(es[0].Warnings, warns...)
 	es[0].Warnings = append(es[0].Warnings, c.m.adviceOn(ctx, s, c.typ, es[0])...)
 	return es[0], nil
@@ -537,7 +538,7 @@ func (c collection) Update(ctx context.Context, id string, in module.SaveInput) 
 	if err != nil {
 		return module.Entry{}, fmt.Errorf("content: update: %w", err)
 	}
-	c.keepUnused(s.Themes(), st.draft, &ck)
+	c.keepUnused(c.m.shownIn(s), st.draft, &ck)
 	if ck.fields, err = c.dropShared(ctx, st, ck.fields); err != nil {
 		return module.Entry{}, err
 	}

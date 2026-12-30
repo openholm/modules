@@ -280,3 +280,32 @@ func TestTestedThemeWarnings(t *testing.T) {
 		t.Errorf("issues %+v, warnings %+v; want the hero warning only", got.Issues, got.Warnings)
 	}
 }
+
+// A draft test may outlive its theme: an arm the build lacks shows nothing, so it changes nothing.
+func TestTestedThemeNotInBuild(t *testing.T) {
+	e := newSupEnv(t)
+	ctx := context.Background()
+	img := `{"id":"i00001","type":"image","data":{"image":{"id":"0123456789ab","alt":"a"},"caption":"c"}}`
+	hero := `{"id":"h00001","type":"hero","data":{"title":"H"}}`
+	cur := e.create(t, `{"title":"T","summary":"too long"}`, `[`+img+`,`+hero+`]`)
+	// Stored directly: the app refuses to save a test with a theme it lacks.
+	if err := e.app.Sites().SaveTest(ctx, e.site.ID, "t1", []site.Arm{{Theme: "gone", Share: 50}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	bare := `{"id":"i00001","type":"image","data":{"image":{"id":"0123456789ab","alt":"a"}}}`
+	got := e.update(t, cur, `{"title":"T2"}`, `[`+bare+`,`+hero+`]`)
+	if field(t, got.Fields, "summary") != "too long" || blockData(t, got.Blocks, "i00001")["caption"] != "c" {
+		t.Errorf("fields %s, blocks %s; want the hidden values kept", got.Fields, got.Blocks)
+	}
+	got = e.get(t, cur.ID)
+	var hidden bool
+	for _, w := range got.Warnings {
+		hidden = hidden || (w.Pointer == "/blocks/1" && strings.Contains(w.Message, "not shown by the current theme"))
+	}
+	if len(got.Issues) != 0 || !hidden {
+		t.Errorf("issues %+v, warnings %+v; want no issue and the hero warning", got.Issues, got.Warnings)
+	}
+	if _, err := e.coll.Publish(ctx, e.site.ID, cur.ID, got.Version, "", 0); err != nil {
+		t.Errorf("publish = %v, want it to go live", err)
+	}
+}
