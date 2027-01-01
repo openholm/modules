@@ -41,11 +41,11 @@ func (m *Module) warnings(ctx context.Context, s site.Site, typ string, e module
 		}
 		at := fmt.Sprintf("/blocks/%d/data/doc", i)
 		if len(rows) == 0 {
-			out = append(out, module.FieldError{Pointer: at, Message: "Global block not found"})
+			out = append(out, module.FieldError{Pointer: at, Message: "Global block not found", Kind: module.KindBrokenLink})
 			continue
 		}
 		if !slices.ContainsFunc(rows, func(r docRow) bool { return r.live }) {
-			out = append(out, module.FieldError{Pointer: at, Message: fmt.Sprintf("Global block «%s» is not published; it shows nothing", m.titleOf(rows, s.DefaultLocale))})
+			out = append(out, module.FieldError{Pointer: at, Message: fmt.Sprintf("Global block «%s» is not published; it shows nothing", m.titleOf(rows, s.DefaultLocale)), Kind: module.KindBrokenLink})
 		}
 	}
 	return out

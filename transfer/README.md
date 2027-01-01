@@ -13,6 +13,27 @@ What an import does:
 - A second run of the same bundle updates the entries whose drafts were not edited since the import; so a converter
   can be fixed and run again. An entry the bundle would not change is not written at all (`unchanged`).
 
+## Migration checklist
+
+A site migration on top of `transfer` (by script or via MCP):
+
+1. **Inventory.** List the target site's languages (`list_sites`), content types (`list_content_types`), fields and
+   blocks (`get_schema`), and map the old site's URLs, types, taxonomies and media to them. Add missing languages and
+   enable needed modules before importing.
+2. **Bundle.** Build `bundle.zip` (`bundle.json`, `entries.jsonl`, `media/`) with stable `key`s and old `source` URLs
+   so redirects and cross-entry links resolve automatically. Set `translationOf` on every non-default language entry.
+3. **Dry run.** Upload with `--dry-run` (CLI) or `transfer_commands` (`dryRun: true`) and read the report
+   (`transfer_run`). Fix converter issues (`unknown_type`, `unknown_field`, `missing_original`, `ref_missing`,
+   `media_failed`) until the dry run is clean.
+4. **Import.** Run without `dryRun`. Entries arrive as drafts; terms are created live; redirects are queued for
+   publish. Re-running the same bundle updates untouched drafts safely.
+5. **Audit.** Run the read-only MCP tool `audit_site` (`scope: "draft"`, paging with `offset` while `hasMore` is
+   true) to catch blocking issues (missing alt text, schema errors, deleted files) and non-blocking warnings (SEO
+   titles/descriptions/social images, broken internal links, outdated translations). Fix what needs fixing in drafts.
+6. **Publish.** Publish referenced entries first (authors, global blocks, linked pages), then the rest, so links and
+   queued redirects go live cleanly. Configure menus, settings and forms, then run `audit_site` once more with
+   `scope: "live"` before switching DNS.
+
 ## Bundle layout
 
 ```

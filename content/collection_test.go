@@ -452,3 +452,54 @@ func TestAddWarnings(t *testing.T) {
 		t.Errorf("list = %+v (%v), want one row without warnings", list, err)
 	}
 }
+
+func TestCheckLive(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.c.AddWarnings(func(_ context.Context, _ site.Site, _ string, en module.Entry) []module.FieldError {
+		if en.Title == "Live Old" {
+			return []module.FieldError{{Pointer: "/fields/title", Message: "old live title", Kind: module.KindSEO}}
+		}
+		return nil
+	})
+	lc := e.coll().(module.LiveChecker)
+
+	// Unpublished draft: ok is false.
+	cur := e.create(t, "a")
+	if _, _, ok, err := lc.CheckLive(ctx, e.site.ID, cur.ID); err != nil || ok {
+		t.Fatalf("draft CheckLive = ok %v, err %v", ok, err)
+	}
+
+	// Update title to "Live Old", publish, then fix draft title to "Draft Fixed".
+	in := e.save("a", "[]")
+	in.Fields = json.RawMessage(`{"title":"Live Old"}`)
+	in.Version = cur.Version
+	cur, err := e.coll().Update(ctx, cur.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cur, err = e.coll().Publish(ctx, e.site.ID, cur.ID, cur.Version, "", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Fields = json.RawMessage(`{"title":"Draft Fixed"}`)
+	in.Version = cur.Version
+	cur, err = e.coll().Update(ctx, cur.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cur.Warnings) != 0 {
+		t.Fatalf("draft warnings = %+v, want none", cur.Warnings)
+	}
+
+	issues, warnings, ok, err := lc.CheckLive(ctx, e.site.ID, cur.ID)
+	want := module.FieldError{Pointer: "/fields/title", Message: "old live title", Advice: true, Kind: module.KindSEO}
+	if err != nil || !ok || len(issues) != 0 || len(warnings) != 1 || warnings[0] != want {
+		t.Errorf("CheckLive = issues %+v, warnings %+v, ok %v, err %v", issues, warnings, ok, err)
+	}
+
+	// Missing entry -> ErrEntryNotFound.
+	if _, _, _, err := lc.CheckLive(ctx, e.site.ID, "no-such-id"); !errors.Is(err, module.ErrEntryNotFound) {
+		t.Errorf("missing CheckLive err = %v, want ErrEntryNotFound", err)
+	}
+}

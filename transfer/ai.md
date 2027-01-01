@@ -21,7 +21,8 @@ an Openholm site can also be exported and brought into another Openholm site.
   changes or it goes to the trash.
 - A dry run reports what would be created or updated without writing anything; the report lists every entry with its
   problems by code. A second run of the same bundle updates the entries whose drafts were not edited since, so a
-  converter can be fixed and run again.
+  converter can be fixed and run again. After import, `audit_site` checks drafts across the site for missing alt text,
+  SEO warnings, broken internal links and outdated translations before publishing.
 - An export of every entry of the site in every language (not the terms themselves) as a bundle of the same format,
   with the files of the media library it uses.
 - Run on the server (`openholm import`, `openholm export`) or from the owner's machine or an AI assistant through the admin

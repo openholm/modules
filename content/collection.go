@@ -229,6 +229,40 @@ func (c collection) Get(ctx context.Context, siteID int64, id string) (module.En
 	return es[0], nil
 }
 
+// CheckLive implements module.LiveChecker: runs the same theme, schema and AddWarnings checks as Get on the entry's
+// published copy, with the default language's live shared fields overlaid.
+func (c collection) CheckLive(ctx context.Context, siteID int64, id string) (issues, warnings []module.FieldError, ok bool, err error) {
+	e, err := c.scan(c.m.db.QueryRowContext(ctx,
+		`SELECT `+collCols+` FROM content_entries WHERE id = ? AND site_id = ? AND type = ? AND trashed_at IS NULL`,
+		id, siteID, c.typ), true)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, false, module.ErrEntryNotFound
+	}
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("content: check live: %w", err)
+	}
+	if e.Live == nil {
+		return nil, nil, false, nil
+	}
+	s, err := c.m.site(ctx, siteID)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("content: check live: %w", err)
+	}
+	es := []module.Entry{e}
+	if err := c.overlayEntries(ctx, siteID, es); err != nil {
+		return nil, nil, false, fmt.Errorf("content: check live: %w", err)
+	}
+	live := es[0]
+	live.Slug, live.Fields, live.Blocks = live.Live.Slug, live.Live.Fields, live.Live.Blocks
+	live.Title = titleOf(live.Fields, c.m.titleField(c.typ))
+	themes := c.m.shownIn(s)
+	warnings = c.warnings(themes, live.Blocks)
+	issues, more := c.issues(themes, live.Fields, live.Blocks)
+	warnings = append(warnings, more...)
+	warnings = append(warnings, c.m.adviceOn(ctx, s, c.typ, live)...)
+	return issues, warnings, true, nil
+}
+
 // checked is an input that passed the structural check, ready to store.
 type checked struct {
 	fields, blocks string

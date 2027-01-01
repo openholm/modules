@@ -35,7 +35,7 @@ func (m *Module) warnings(ctx context.Context, s site.Site, typ string, e module
 		return nil
 	}
 	var out []module.FieldError
-	add := func(pointer, msg string) { out = append(out, module.FieldError{Pointer: pointer, Message: msg}) }
+	add := func(pointer, msg string) { out = append(out, module.FieldError{Pointer: pointer, Message: msg, Kind: module.KindSEO}) }
 	var fields map[string]any
 	_ = json.Unmarshal(e.Fields, &fields) // stored fields are an object
 
