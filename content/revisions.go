@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -429,6 +430,129 @@ func (c collection) Restore(ctx context.Context, siteID int64, id string, rev in
 		from = r.N
 	}
 	return c.writeDraft(ctx, st, draft{r.Slug, string(r.Fields), string(r.Blocks)}, &by, true, from)
+}
+
+// RestoreBlock implements module.BlockRestorer. It copies one block from revision rev into the
+// current draft (replacing in place by id, or inserting right after the nearest preceding block
+// from rev that still exists in the draft, else at index 0), leaving the slug, fields and other
+// blocks untouched and keeping the replaced draft as a checkpoint.
+func (c collection) RestoreBlock(ctx context.Context, siteID int64, id string, rev int64, blockID string, blockIndex int, version string, by int64) (module.Entry, error) {
+	st, err := c.loadAt(ctx, siteID, id, version)
+	if err != nil {
+		return module.Entry{}, err
+	}
+	r, err := c.revision(ctx, id, rev)
+	if err != nil {
+		return module.Entry{}, err
+	}
+	revBlocks, err := parseRawBlocks(r.Blocks)
+	if err != nil {
+		return module.Entry{}, fmt.Errorf("content: restore block: revision blocks: %w", err)
+	}
+	revIdx := findRawBlock(revBlocks, blockID, blockIndex)
+	if revIdx < 0 {
+		return module.Entry{}, module.ErrEntryNotFound
+	}
+	draftBlocks, err := parseRawBlocks(json.RawMessage(st.draft.blocks))
+	if err != nil {
+		return module.Entry{}, fmt.Errorf("content: restore block: draft blocks: %w", err)
+	}
+
+	target := revBlocks[revIdx]
+	targetID := rawBlockID(target)
+
+	draftPos := make(map[string]int, len(draftBlocks))
+	usedIDs := make(map[string]bool, len(draftBlocks))
+	for i, raw := range draftBlocks {
+		if bid := rawBlockID(raw); bid != "" {
+			if _, seen := draftPos[bid]; !seen {
+				draftPos[bid] = i
+			}
+			usedIDs[bid] = true
+		}
+	}
+
+	// Assign a fresh unique id if the historical block had none.
+	if targetID == "" {
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(target, &obj); err != nil {
+			return module.Entry{}, fmt.Errorf("content: restore block: %w", err)
+		}
+		targetID = newBlockID(usedIDs)
+		obj["id"], _ = json.Marshal(targetID)
+		target, _ = json.Marshal(obj)
+	}
+
+	var next []json.RawMessage
+	if pos, ok := draftPos[targetID]; ok {
+		next = make([]json.RawMessage, len(draftBlocks))
+		copy(next, draftBlocks)
+		next[pos] = target
+	} else {
+		insertAt := 0
+		for j := revIdx - 1; j >= 0; j-- {
+			if prevID := rawBlockID(revBlocks[j]); prevID != "" {
+				if pos, ok := draftPos[prevID]; ok {
+					insertAt = pos + 1
+					break
+				}
+			}
+		}
+		next = make([]json.RawMessage, 0, len(draftBlocks)+1)
+		next = append(next, draftBlocks[:insertAt]...)
+		next = append(next, target)
+		next = append(next, draftBlocks[insertAt:]...)
+	}
+
+	var buf bytes.Buffer
+	buf.WriteByte('[')
+	for i, it := range next {
+		if i > 0 {
+			buf.WriteByte(',')
+		}
+		buf.Write(it)
+	}
+	buf.WriteByte(']')
+
+	return c.writeDraft(ctx, st, draft{st.draft.slug, st.draft.fields, buf.String()}, &by, true, nil)
+}
+
+func parseRawBlocks(raw json.RawMessage) ([]json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(trimmed, &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func rawBlockID(raw json.RawMessage) string {
+	var head struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &head)
+	return head.ID
+}
+
+func findRawBlock(items []json.RawMessage, blockID string, blockIndex int) int {
+	if blockID != "" {
+		if blockIndex >= 0 && blockIndex < len(items) && rawBlockID(items[blockIndex]) == blockID {
+			return blockIndex
+		}
+		for i, raw := range items {
+			if rawBlockID(raw) == blockID {
+				return i
+			}
+		}
+		return -1
+	}
+	if blockIndex >= 0 && blockIndex < len(items) {
+		return blockIndex
+	}
+	return -1
 }
 
 // History implements module.Collection.

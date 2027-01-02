@@ -498,6 +498,100 @@ func TestRestoredFromRecorded(t *testing.T) {
 	}
 }
 
+func TestRestoreBlock(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+
+	// Create and publish v1 with three blocks: a, b, c.
+	en, err := e.coll().Create(ctx, module.SaveInput{
+		SiteID: e.site.ID, Locale: "en", Slug: "about",
+		Fields: json.RawMessage(`{"title":"V1"}`),
+		Blocks: json.RawMessage(`[{"id":"a","type":"paragraph","data":{"spans":[{"text":"A1"}]}},{"id":"b","type":"paragraph","data":{"spans":[{"text":"B1"}]}},{"id":"c","type":"paragraph","data":{"spans":[{"text":"C1"}]}}]`),
+		By:     7,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	en = e.publish(t, en, 7, "v1")
+	v1 := e.history(t, en.ID)[0]
+
+	// Edit draft: change title, change b, delete a and c, add d after b.
+	en, err = e.coll().Update(ctx, en.ID, module.SaveInput{
+		SiteID: e.site.ID, Slug: "about-new", Version: en.Version,
+		Fields: json.RawMessage(`{"title":"Draft"}`),
+		Blocks: json.RawMessage(`[{"id":"b","type":"paragraph","data":{"spans":[{"text":"B2"}]}},{"id":"d","type":"paragraph","data":{"spans":[{"text":"D2"}]}}]`),
+		By:     7,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	br := e.coll().(module.BlockRestorer)
+
+	// 1. Replace existing block "b" in place; slug, fields, and block "d" stay untouched; old draft becomes a checkpoint.
+	en, err = br.RestoreBlock(ctx, e.site.ID, en.ID, v1.ID, "b", -1, en.Version, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if en.Slug != "about-new" || string(en.Fields) != `{"title":"Draft"}` {
+		t.Fatalf("slug/fields changed: %s %s", en.Slug, en.Fields)
+	}
+	var got []struct {
+		ID   string `json:"id"`
+		Data struct {
+			Spans []struct {
+				Text string `json:"text"`
+			} `json:"spans"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(en.Blocks, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].ID != "b" || got[0].Data.Spans[0].Text != "B1" || got[1].ID != "d" || got[1].Data.Spans[0].Text != "D2" {
+		t.Fatalf("blocks after in-place restore = %s", en.Blocks)
+	}
+	if cps := checkpoints(e.history(t, en.ID)); len(cps) != 1 {
+		t.Fatalf("checkpoints = %d, want 1", len(cps))
+	}
+
+	// 2. Deleted-since block "c" returns right after its nearest surviving predecessor ("b"), before "d".
+	en, err = br.RestoreBlock(ctx, e.site.ID, en.ID, v1.ID, "c", -1, en.Version, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = nil
+	if err := json.Unmarshal(en.Blocks, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[0].ID != "b" || got[1].ID != "c" || got[1].Data.Spans[0].Text != "C1" || got[2].ID != "d" {
+		t.Fatalf("blocks after restoring deleted c = %s", en.Blocks)
+	}
+
+	// 3. Deleted-since top block "a" (no surviving predecessor above it) returns at index 0.
+	en, err = br.RestoreBlock(ctx, e.site.ID, en.ID, v1.ID, "a", -1, en.Version, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = nil
+	if err := json.Unmarshal(en.Blocks, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 4 || got[0].ID != "a" || got[0].Data.Spans[0].Text != "A1" || got[1].ID != "b" || got[2].ID != "c" || got[3].ID != "d" {
+		t.Fatalf("blocks after restoring deleted top block a = %s", en.Blocks)
+	}
+
+	// 4. Stale version -> ErrConflict; missing block or revision -> ErrEntryNotFound.
+	if _, err := br.RestoreBlock(ctx, e.site.ID, en.ID, v1.ID, "a", -1, "stale", 8); !errors.Is(err, module.ErrConflict) {
+		t.Errorf("stale version err = %v, want ErrConflict", err)
+	}
+	if _, err := br.RestoreBlock(ctx, e.site.ID, en.ID, v1.ID, "missing", -1, en.Version, 8); !errors.Is(err, module.ErrEntryNotFound) {
+		t.Errorf("missing block err = %v, want ErrEntryNotFound", err)
+	}
+	if _, err := br.RestoreBlock(ctx, e.site.ID, en.ID, 99999, "a", -1, en.Version, 8); !errors.Is(err, module.ErrEntryNotFound) {
+		t.Errorf("missing revision err = %v, want ErrEntryNotFound", err)
+	}
+}
+
 // Delete moves the entry to the trash: its history stays stored (a restore brings it back) but cannot be read.
 func TestDeleteKeepsHistory(t *testing.T) {
 	e := newEnv(t)
