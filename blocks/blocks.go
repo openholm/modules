@@ -30,6 +30,9 @@ import (
 //go:embed templates/*.html
 var templateFiles embed.FS
 
+//go:embed i18n/*.json
+var i18nFiles embed.FS
+
 var (
 	anchorRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	typeRe   = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -117,7 +120,7 @@ func New() *Module {
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "blocks", Version: "0.2.15", Description: "Blocks for page content"}
+	return module.Info{Name: "blocks", Version: "0.2.16", Description: "Blocks for page content"}
 }
 
 // Register implements module.Module.
@@ -126,6 +129,11 @@ func (m *Module) Register(r module.Registrar) error {
 	if err != nil {
 		return err
 	}
+	pub, err := fs.Sub(i18nFiles, "i18n")
+	if err != nil {
+		return err
+	}
+	r.PublicStrings(pub)
 	r.ThemeFuncs(renderFuncs)
 	r.TemplateFuncs(m.textFuncs())
 	r.Templates(sub)

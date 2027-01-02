@@ -124,6 +124,7 @@ func (c *capture) Preset(name, spec string) {
 func (c *capture) TemplateFuncs(fm template.FuncMap)                { c.funcs = fm }
 func (c *capture) ThemeFuncs(f func(theme.Handle) template.FuncMap) { c.bound = append(c.bound, f) }
 func (c *capture) Templates(f fs.FS)                                { c.fsys = f }
+func (c *capture) PublicStrings(fs.FS)                              {}
 
 func TestDefaultTemplatesRender(t *testing.T) {
 	r := &capture{}

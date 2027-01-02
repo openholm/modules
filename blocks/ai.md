@@ -17,7 +17,9 @@ figures, and lists of the newest pages or posts. Editors stack them in order; th
 - Page sections: a heading block that starts a band of the page, so a theme can lay a long page out in parts.
 - Simple structured content for landing pages: short text cards, key figures, a timeline, labelled facts, a button.
 - A listing block: the live entries of one content type with an address (pages, posts, projects), as cards with cover,
-  title and description.
+  title and description, with optional server-rendered text search, category and tag filters (from attached
+  vocabularies of the `taxonomy` module), pagination, a custom empty-state message and a reset link over plain GET
+  parameters (no JavaScript required).
 - Every block can carry an anchor for in-page links (`/about#team`).
 - For themes and other modules: summaries, word counts and reading time taken from the blocks' text.
 - A `global` block stands for a global block stored once per site (the globals module): the page shows that block's
@@ -37,7 +39,8 @@ figures, and lists of the newest pages or posts. Editors stack them in order; th
 - Fixed sizes: a gallery holds up to 50 pictures, a card grid 12 cards, a figures row 6 figures, a timeline 30 events,
   a fact list 20 facts, a listing 48 entries, a list 200 items.
 - No accordions, tabs, sliders, pricing tables or testimonial carousels of its own (a theme or module may add them).
-- The listing shows one type, newest first or in the type's own order: no pagination, filters or search.
+- The listing shows one type, newest first or in the type's own order; filters work on vocabularies attached through
+  the `taxonomy` module, not free-text string fields.
 - The default templates are plain; the look of every block comes from the theme.
 
 ## Extension points

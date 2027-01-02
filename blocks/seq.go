@@ -2,6 +2,7 @@ package blocks
 
 import (
 	"context"
+	"strconv"
 	"sync"
 
 	"openholm.com/core/module"
@@ -13,15 +14,53 @@ type seqKey struct{}
 // renderSeq counts, per key, the calls of the prepare steps of one Views call (one render of a page's blocks), and
 // holds the pictures they name.
 type renderSeq struct {
-	mu    sync.Mutex
-	seq   map[string]int      // Seq
-	first map[string]struct{} // FirstOnPage
-	pics  []*module.MediaRef  // Pictures, since the last takePictures
+	mu           sync.Mutex
+	seq          map[string]int      // Seq
+	first        map[string]struct{} // FirstOnPage
+	pics         []*module.MediaRef  // Pictures, since the last takePictures
+	listCount    int                 // interactive listing blocks seen in this render
+	listPrefixes map[string]struct{} // query parameter prefixes claimed by listing blocks in this render
 }
 
 // withSeq is ctx with a fresh count: Views hands it to the prepare steps of the blocks it renders.
 func withSeq(ctx context.Context) context.Context {
-	return context.WithValue(ctx, seqKey{}, &renderSeq{seq: map[string]int{}, first: map[string]struct{}{}})
+	return context.WithValue(ctx, seqKey{}, &renderSeq{
+		seq:          map[string]int{},
+		first:        map[string]struct{}{},
+		listPrefixes: map[string]struct{}{},
+	})
+}
+
+// listingSlot allocates a 1-based sequence number and unique GET query parameter prefix for an interactive listing
+// block in the current render. The first listing uses no prefix (""); subsequent listings use "<anchor>_" when anchor
+// is non-empty and unclaimed, else "l<n>_".
+func listingSlot(ctx context.Context, anchor string) (seq int, prefix string) {
+	s, _ := ctx.Value(seqKey{}).(*renderSeq)
+	if s == nil {
+		return 1, ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.listCount++
+	seq = s.listCount
+	if seq == 1 {
+		s.listPrefixes[""] = struct{}{}
+		return 1, ""
+	}
+	if anchor != "" {
+		cand := anchor + "_"
+		if _, used := s.listPrefixes[cand]; !used {
+			s.listPrefixes[cand] = struct{}{}
+			return seq, cand
+		}
+	}
+	for n := seq; ; n++ {
+		cand := "l" + strconv.Itoa(n) + "_"
+		if _, used := s.listPrefixes[cand]; !used {
+			s.listPrefixes[cand] = struct{}{}
+			return seq, cand
+		}
+	}
 }
 
 // Seq is the number of this call with key among the prepare steps (Def.Prepare) of one render: 1, 2, … in block

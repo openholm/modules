@@ -17,6 +17,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"openholm.com/core/events"
 	"openholm.com/core/formschema"
 	"openholm.com/core/module"
 	"openholm.com/core/site"
@@ -94,9 +95,11 @@ type Module struct {
 	smaps   map[string]sitemapPath              // type -> TypeDef.SitemapPath
 	admins  map[string]adminPaths               // type -> TypeDef.AdminPaths
 	checks  map[string]saveCheck                // type -> TypeDef.Check
-	advice  []WarningsFunc                      // AddWarnings, in order
-	globals GlobalsFunc                         // SetGlobals; nil: references to global blocks render nothing
-	seo     []TypeDef                           // types declared with SEO, by name
+	advice     []WarningsFunc                      // AddWarnings, in order
+	globals    GlobalsFunc                         // SetGlobals; nil: references to global blocks render nothing
+	taxListing TaxonomyListingFunc                 // SetTaxonomyListing; nil: no taxonomy filters on listings
+	listCache  *listCache                          // bounded in-memory snapshot cache for listing blocks
+	seo        []TypeDef                           // types declared with SEO, by name
 	sites   *site.Store
 	media   module.MediaLookup // resolves media values for pages (MediaOf)
 	warned  sync.Map           // entry/version keys of malformed live fields already logged (HiddenFromSearch)
@@ -120,16 +123,17 @@ func New(b *blocks.Module) *Module {
 		sorts:  map[string]func(a, b Entry) int{},
 		shared: map[string][]string{},
 		smaps:  map[string]sitemapPath{},
-		admins: map[string]adminPaths{},
-		checks: map[string]saveCheck{},
+		admins:    map[string]adminPaths{},
+		checks:    map[string]saveCheck{},
+		listCache: newListCache(),
 	}
 }
 
 // Info implements module.Module. Bump Version by hand with a public change: below 1.0 an additive change is a patch
 // (0.2.0 → 0.2.1) and a minor bump is breaking, since themes require "^0.Y" (= <0.(Y+1).0).
 func (m *Module) Info() module.Info {
-	return module.Info{Name: "content", Version: "0.2.16", Description: "Documents, drafts, history and translations",
-		Requires: map[string]string{"blocks": ">=0.2.15"}}
+	return module.Info{Name: "content", Version: "0.2.17", Description: "Documents, drafts, history and translations",
+		Requires: map[string]string{"blocks": ">=0.2.16"}}
 }
 
 // Register implements module.Module.
@@ -141,11 +145,39 @@ func (m *Module) Register(r module.Registrar) error {
 	r.LocaleGuard(m.localeGuard)
 	r.PageResolver(m.PageLink)
 	r.Command("content put", "--host H --file F|- [--force]  create an entry from a JSON file; --force overwrites an existing one", m.putCommand(r))
+	m.subscribeListCache(r)
 	r.Ready(func() error {
 		m.supports = r.ThemeSupports()
 		return nil
 	})
 	return nil
+}
+
+// subscribeListCache keeps listCache in step across writes and across copies of Openholm (SubscribeEverywhere when the
+// registrar supports it). Priority 900 runs after taxonomy's link indexer (priority 0) and before render cache drops
+// (priority 1000).
+func (m *Module) subscribeListCache(r module.Registrar) {
+	sub := r.Subscribe
+	if es, ok := r.(module.EverywhereSubscriber); ok {
+		sub = es.SubscribeEverywhere
+	}
+	const listCachePriority = 900
+	dropContent := func(_ context.Context, e events.Event) {
+		m.dropListCacheType(e.SiteID, e.Type)
+	}
+	for _, name := range []string{events.ContentPublished, events.ContentUnpublished, events.ContentTrashed, events.ContentDeleted} {
+		sub(name, listCachePriority, dropContent)
+	}
+	sub(events.CacheDrop, listCachePriority, func(_ context.Context, e events.Event) {
+		if strings.HasPrefix(e.Tag, "taxonomy:") || strings.HasPrefix(e.Tag, "type:") {
+			m.DropListCache(e.SiteID)
+		}
+	})
+	for _, name := range []string{events.SiteChanged, events.ModuleEnabled, events.ModuleDisabled} {
+		sub(name, listCachePriority, func(_ context.Context, e events.Event) {
+			m.DropListCache(e.SiteID)
+		})
+	}
 }
 
 // DefineType compiles and registers a content type. Safe to call before or during Register.

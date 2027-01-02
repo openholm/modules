@@ -1,0 +1,13 @@
+{
+  "blocks.listing.search": "Search",
+  "blocks.listing.searchPlaceholder": "Search…",
+  "blocks.listing.searchSubmit": "Find",
+  "blocks.listing.all": "All",
+  "blocks.listing.reset": "Reset filters",
+  "blocks.listing.empty": "Nothing matches your filters.",
+  "blocks.listing.emptyList": "Nothing here yet.",
+  "blocks.listing.prev": "Previous",
+  "blocks.listing.next": "Next",
+  "blocks.listing.pages": "Pagination",
+  "blocks.listing.filters": "Filters"
+}

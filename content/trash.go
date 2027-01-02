@@ -116,6 +116,7 @@ func (c collection) Delete(ctx context.Context, siteID int64, id, version string
 	if err := tx.Commit(); err != nil {
 		return "", fmt.Errorf("content: delete: %w", err)
 	}
+	c.m.dropListCacheType(siteID, c.typ)
 	return trashID, nil
 }
 
@@ -168,6 +169,7 @@ func (c collection) DeleteDocument(ctx context.Context, siteID int64, id, versio
 	if err := tx.Commit(); err != nil {
 		return "", nil, fmt.Errorf("content: delete document: %w", err)
 	}
+	c.m.dropListCacheType(siteID, c.typ)
 	return trashID, gone, nil
 }
 
@@ -372,6 +374,7 @@ func (c collection) RestoreTrash(ctx context.Context, siteID int64, trashID stri
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("content: restore: %w", err)
 	}
+	c.m.dropListCacheType(siteID, c.typ)
 	out := make([]module.Entry, 0, len(entries))
 	for _, e := range entries {
 		got, err := c.Get(ctx, siteID, e.ID)
@@ -417,5 +420,6 @@ func (c collection) purge(ctx context.Context, where string, args ...any) ([]mod
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("content: purge trash: %w", err)
 	}
+	c.m.dropListCacheType(0, c.typ)
 	return gone, nil
 }

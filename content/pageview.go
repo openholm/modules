@@ -98,7 +98,8 @@ func (m *Module) ViewOptions(ctx context.Context, s site.Site, e Entry, preview 
 		return rd.URLOf(ctx, s.ID, ref.Type, ref.Doc, s.DefaultLocale)
 	}
 	o := blocks.ViewOptions{Hosts: m.Hosts(ctx, s), Preview: preview, Resolve: resolve, Locale: e.Locale,
-		Media: m.MediaOf(ctx, s.ID), List: m.List(ctx, s, e, rd), Ctx: ctx, Theme: s.Theme, SiteID: s.ID}
+		Media: m.MediaOf(ctx, s.ID), List: m.List(ctx, s, e, rd), ListPage: m.ListPage(ctx, s, e, rd),
+		Ctx: ctx, Theme: s.Theme, SiteID: s.ID}
 	m.mu.RLock()
 	globals := m.globals
 	m.mu.RUnlock()

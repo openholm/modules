@@ -263,14 +263,16 @@ func (m *Module) renderFeed(w http.ResponseWriter, r *http.Request, s site.Site,
 		langs = seo.Alternates(m.withPosts(v.Translations, func(l string) bool { return len(m.posts(ctx, s, l)) > 0 }))
 	}
 	var cover *module.MediaRef
+	var pageBlocks []blocks.View
 	if v.Page != nil {
 		cover = v.Page.Cover
+		pageBlocks = v.Page.Blocks
 	}
 	v.SEO = seo.NewHead(seo.Page{
 		Site: s, Locale: locale, Path: m.feedPath(n), Fields: fields, Title: v.Title, Description: description,
 		Summary: summary, Languages: langs, Media: m.content.MediaOf(ctx, s.ID), Cover: cover,
 		Setting: func(key string) any { return m.reg.Setting(ctx, s.ID, key) }, Feeds: m.feeds(ctx, s, locale),
-		ModuleOn: m.moduleOn(ctx, s.ID),
+		ModuleOn: m.moduleOn(ctx, s.ID), NoIndex: blocks.HasActiveListing(pageBlocks),
 	})
 	v.JSONLD = blogJSONLD(v, site.PublicURL(s, locale, m.base, true))
 	m.r.RenderFirst(w, r, http.StatusOK, []string{"page/blog.index"}, v)
@@ -340,6 +342,7 @@ func (m *Module) renderPost(w http.ResponseWriter, r *http.Request, s site.Site,
 		Summary: m.content.Blocks().Summary(v.Blocks, seo.SummaryLength), Languages: seo.Alternates(v.Translations),
 		Media: m.content.MediaOf(ctx, s.ID), Cover: v.Cover, Setting: func(key string) any { return m.reg.Setting(ctx, s.ID, key) },
 		Feeds: m.feeds(ctx, s, e.Locale), OGType: "article", ModuleOn: m.moduleOn(ctx, s.ID),
+		NoIndex: blocks.HasActiveListing(v.Blocks),
 	})
 	v.Related = m.related(ctx, s, e, relatedCount)
 	v.JSONLD = m.postJSONLD(ctx, s, v)

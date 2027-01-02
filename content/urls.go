@@ -18,10 +18,44 @@ import (
 // urlMemoKey is the context key of a request's URLMemo.
 type urlMemoKey struct{}
 
-// urlMemo remembers the answers of PageLink for the life of one request.
+// urlMemo remembers the answers of PageLink and listing loads for the life of one request.
 type urlMemo struct {
-	mu sync.Mutex
-	m  map[linkKey]linkAnswer
+	mu      sync.Mutex
+	m       map[linkKey]linkAnswer
+	listed  map[listCacheKey][]Entry
+	filters map[listCacheKey][]ListingFilterGroup
+}
+
+func (u *urlMemo) getListed(k listCacheKey) ([]Entry, bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	v, ok := u.listed[k]
+	return v, ok
+}
+
+func (u *urlMemo) putListed(k listCacheKey, v []Entry) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.listed == nil {
+		u.listed = map[listCacheKey][]Entry{}
+	}
+	u.listed[k] = v
+}
+
+func (u *urlMemo) getFilters(k listCacheKey) ([]ListingFilterGroup, bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	v, ok := u.filters[k]
+	return v, ok
+}
+
+func (u *urlMemo) putFilters(k listCacheKey, v []ListingFilterGroup) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.filters == nil {
+		u.filters = map[listCacheKey][]ListingFilterGroup{}
+	}
+	u.filters[k] = v
 }
 
 type linkKey struct {

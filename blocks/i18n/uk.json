@@ -1,0 +1,13 @@
+{
+  "blocks.listing.search": "Пошук",
+  "blocks.listing.searchPlaceholder": "Пошук…",
+  "blocks.listing.searchSubmit": "Знайти",
+  "blocks.listing.all": "Усі",
+  "blocks.listing.reset": "Скинути фільтри",
+  "blocks.listing.empty": "За вашим запитом нічого не знайдено.",
+  "blocks.listing.emptyList": "Тут поки нічого немає.",
+  "blocks.listing.prev": "Попередня",
+  "blocks.listing.next": "Наступна",
+  "blocks.listing.pages": "Сторінки",
+  "blocks.listing.filters": "Фільтри"
+}

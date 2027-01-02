@@ -124,6 +124,7 @@ func (m *Module) Register(r module.Registrar) error {
 	r.API(m.registerAPI)
 	r.Ready(m.ready)
 	m.registerTools(r)
+	m.content.SetTaxonomyListing(m.listingFilters)
 	m.mu.Lock()
 	m.r, m.db, m.sites = r, r.DB(), r.Sites()
 	pending := m.pending
@@ -303,5 +304,8 @@ func (m *Module) vocabularyOf(typ string) (Vocabulary, bool) {
 
 // dropCache asks the render cache to drop the pages that show the tree of vocab.
 func (m *Module) dropCache(ctx context.Context, siteID int64, vocab string) {
-	m.r.Publish(ctx, events.Event{Name: events.CacheDrop, SiteID: siteID, Tag: "taxonomy:" + vocab})
+	m.content.DropListCache(siteID)
+	if m.r != nil {
+		m.r.Publish(ctx, events.Event{Name: events.CacheDrop, SiteID: siteID, Tag: "taxonomy:" + vocab})
+	}
 }

@@ -43,6 +43,9 @@ type Page struct {
 	// ModuleOn reports whether a module is on for the request site; the publisher contributors of a module that is
 	// off add nothing. Nil: every contributor runs.
 	ModuleOn func(name string) bool
+	// NoIndex forces <meta name="robots" content="noindex"> (and leaves the page out of hreflang) in addition to the
+	// entry's seo.noindex field, for dynamic query states such as a filtered or paged listing block.
+	NoIndex bool
 }
 
 // Feed is an RSS feed linked from the head: <link rel="alternate" type="application/rss+xml">.
@@ -167,6 +170,9 @@ func NewHead(p Page) Head {
 		p.Cover = nil // a view's missing cover is no cover
 	}
 	noindex, _ := content.NoIndex(p.Fields) // malformed fields fail closed
+	if p.NoIndex {
+		noindex = true
+	}
 	f := fieldsOf(p.Fields, noindex)
 	h := Head{
 		Title:         cmp.Or(strings.TrimSpace(f.Title), p.Title),

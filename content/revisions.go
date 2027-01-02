@@ -332,6 +332,7 @@ func (c collection) publish(ctx context.Context, st stored, note string, by *int
 	if err := tx.Commit(); err != nil {
 		return module.Entry{}, fmt.Errorf("content: publish: %w", err)
 	}
+	c.m.dropListCacheType(st.siteID, c.typ)
 	return c.Get(ctx, st.siteID, st.id)
 }
 
@@ -387,6 +388,7 @@ func (c collection) Unpublish(ctx context.Context, siteID int64, id, version str
 	if err := tx.Commit(); err != nil {
 		return module.Entry{}, fmt.Errorf("content: unpublish: %w", err)
 	}
+	c.m.dropListCacheType(siteID, c.typ)
 	return c.Get(ctx, siteID, id)
 }
 

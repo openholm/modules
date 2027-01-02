@@ -93,7 +93,8 @@ var videoSchema = `{
   "properties": {"video": ` + videoField + `}
 }`
 
-// listingSchema: the newest live entries of one of types (content types with an address), at most limit.
+// listingSchema: the live entries of one of types (content types with an address), with optional search,
+// taxonomy filters, paging and empty-state text.
 func listingSchema(types []string) []byte {
 	enum, err := json.Marshal(types)
 	if err != nil {
@@ -104,8 +105,13 @@ func listingSchema(types []string) []byte {
   "additionalProperties": false,
   "required": ["type"],
   "properties": {
-    "type": {"type": "string", "enum": ` + string(enum) + `},
-    "limit": {"type": "integer", "minimum": 1, "maximum": ` + strconv.Itoa(maxListing) + `, "default": ` + strconv.Itoa(defaultListing) + `}
+    "type": {"type": "string", "title": "Content type", "enum": ` + string(enum) + `},
+    "limit": {"type": "integer", "title": "Items per page", "minimum": 1, "maximum": ` + strconv.Itoa(maxListing) + `, "default": ` + strconv.Itoa(defaultListing) + `},
+    "search": {"type": "boolean", "title": "Search", "default": false},
+    "categories": {"type": "boolean", "title": "Filter by category", "default": false},
+    "tags": {"type": "boolean", "title": "Filter by tag", "default": false},
+    "paging": {"type": "boolean", "title": "Paging", "default": false},
+    "empty": {"type": "string", "title": "Empty state text", "maxLength": 200, "x-openholm-theme-text": true}
   }
 }`)
 }

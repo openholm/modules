@@ -50,6 +50,6 @@ func (m *Module) head(s site.Site, e content.Entry, v PageView, mediaOf module.M
 		Site: s, Locale: e.Locale, Path: pagePath(e.Slug), Fields: e.Fields, Title: v.Title,
 		Description: v.Description, Summary: m.content.Blocks().Summary(v.Blocks, seo.SummaryLength),
 		Languages: seo.Alternates(v.Translations), Media: mediaOf, Setting: setting, Cover: v.Cover,
-		ModuleOn: moduleOn,
+		ModuleOn: moduleOn, NoIndex: blocks.HasActiveListing(v.Blocks),
 	})
 }

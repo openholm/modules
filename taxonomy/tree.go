@@ -378,6 +378,7 @@ func (m *Module) onContent(ctx context.Context, e events.Event) {
 	}
 	if fields, ok := m.fieldsOf(e.Type); ok && e.Entry != "" {
 		m.indexEntry(ctx, e, fields)
+		m.content.DropListCache(e.SiteID)
 	}
 }
 

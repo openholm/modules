@@ -69,8 +69,10 @@ type ViewOptions struct {
 	// nil. Templates pass the value to img.
 	Media module.MediaResolver
 	// List gives a listing block the live entries of a content type in the type's order (newest first unless it sorts),
-	// at most limit; nil shows none.
+	// at most limit; nil shows none. Ignored when ListPage is set.
 	List func(typ string, limit int) []ListItem
+	// ListPage serves a listing block with filtering, search and pagination; takes precedence over List when non-nil.
+	ListPage func(q ListQuery) ListResult
 	// LCP marks the first picture of the blocks, in block order, as the page's main image (hero or image block,
 	// gallery item, listing card cover); the pages module sets it when the page has no cover.
 	LCP bool
@@ -190,7 +192,7 @@ func (m *Module) view(ctx context.Context, i int, b Block, o ViewOptions, own ma
 		}
 	}
 	if m != nil && b.Type == listingType && m.defs[listingType].Schema != nil {
-		refs = append(refs, listing(v.Data, o)...)
+		refs = append(refs, m.listing(ctx, b, v.Data, o)...)
 	}
 	if marks {
 		module.MarkFields(v.Data)
@@ -268,30 +270,6 @@ func (m *Module) resolveMedia(b Block, data map[string]any, o ViewOptions) []*mo
 		}
 	}
 	return out
-}
-
-// listing fills a listing's data with its cards (.Data.items) and returns their resolved covers in order.
-func listing(data map[string]any, o ViewOptions) []*module.MediaRef {
-	cards := []ListCard{}
-	var covers []*module.MediaRef
-	typ, _ := data["type"].(string)
-	limit := defaultListing
-	if n, ok := data["limit"].(float64); ok && n >= 1 && n <= maxListing {
-		limit = int(n)
-	}
-	if o.List != nil && typ != "" {
-		for _, it := range o.List(typ, limit) {
-			c := ListCard{Title: it.Title, Description: it.Description, URL: it.URL, Fields: it.Fields}
-			if it.Cover != nil && o.Media != nil {
-				if c.Cover = o.Media(it.Cover); c.Cover != nil {
-					covers = append(covers, c.Cover)
-				}
-			}
-			cards = append(cards, c)
-		}
-	}
-	data["items"] = cards
-	return covers
 }
 
 // pointerTokens splits a JSON pointer ("/items/0") into its unescaped tokens.

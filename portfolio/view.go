@@ -105,14 +105,16 @@ func (m *Module) renderListing(w http.ResponseWriter, r *http.Request, s site.Si
 	v.Projects = m.cards(ctx, s, locale, live)
 	v.Translations = m.listingTranslations(ctx, s, locale)
 	var cover *module.MediaRef
+	var pageBlocks []blocks.View
 	if v.Page != nil {
 		cover = v.Page.Cover
+		pageBlocks = v.Page.Blocks
 	}
 	v.SEO = seo.NewHead(seo.Page{
 		Site: s, Locale: locale, Path: listingPath, Fields: fields, Title: v.Title, Description: description,
 		Summary: summary, Languages: seo.Alternates(v.Translations), Media: m.content.MediaOf(ctx, s.ID), Cover: cover,
 		Setting:  func(key string) any { return m.reg.Setting(ctx, s.ID, key) },
-		ModuleOn: m.moduleOn(ctx, s.ID),
+		ModuleOn: m.moduleOn(ctx, s.ID), NoIndex: blocks.HasActiveListing(pageBlocks),
 	})
 	m.r.RenderFirst(w, r, http.StatusOK, []string{"page/" + typeName + "/index", "page/portfolio.index"}, v)
 }
@@ -132,7 +134,7 @@ func (m *Module) renderCase(w http.ResponseWriter, r *http.Request, s site.Site,
 		Site: s, Locale: e.Locale, Path: projectPath(e.Slug), Fields: e.Fields, Title: v.Title, Description: v.Summary,
 		Summary: m.content.Blocks().Summary(v.Blocks, seo.SummaryLength), Languages: seo.Alternates(v.Translations),
 		Media: m.content.MediaOf(ctx, s.ID), Cover: v.Cover, Setting: func(key string) any { return m.reg.Setting(ctx, s.ID, key) },
-		ModuleOn: m.moduleOn(ctx, s.ID),
+		ModuleOn: m.moduleOn(ctx, s.ID), NoIndex: blocks.HasActiveListing(v.Blocks),
 	})
 	v.SEO.Nodes = []map[string]any{projectNode(v.SEO, decodeFields(e.Fields), v.Title)}
 	names := []string{"page/" + typeName, "page"}
